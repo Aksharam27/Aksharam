@@ -100,18 +100,8 @@ function esc(x){return String(x||"").replace(/&/g,"&amp;").replace(/"/g,"&quot;"
 function openMe(){if(st.v!="me")go("me",{from:st.v})}
 function vMe(){
  var p=prof()||{},a=load()||{};
- return'<div class="card"><h3 style="margin:0 0 6px">My details</h3><label>Full name<input id="n" value="'+esc(p.n)+'"></label><label>Mobile (10 digits)<input id="mo" inputmode="numeric" maxlength="10" value="'+esc(p.mo)+'"></label><label>Email<input id="e" type="email" value="'+esc(p.e||a.em)+'"></label><div class="er" id="er"></div><button class="p" onclick="saveMe()">Save changes</button><button onclick="history.back()">← Back</button></div>';
-}
-function saveMe(){
- var n=$("n").value.trim(),mo=$("mo").value,e=$("e").value.trim().toLowerCase(),er=$("er");
- if(!n)return er.textContent="Enter your name";
- if(!/^\d{10}$/.test(mo))return er.textContent="Enter a 10-digit mobile number";
- if(!/^\S+@\S+\.\S+$/.test(e))return er.textContent="Enter a valid email";
- try{
-  localStorage.setItem("akp",JSON.stringify({n:n,mo:mo,e:e}));
-  var a=load();if(a){a.em=e;localStorage.setItem("akm",JSON.stringify(a))}
-  st.em=e;er.className="ok";er.textContent="Saved";
- }catch(x){er.textContent="Could not save on this device"}
+ var L=[["Name",p.n],["Mobile",p.mo],["Email",p.e||a.em],["Role",st.role],["Department",st.dept]];
+ return'<div class="card"><h3 style="margin:0 0 6px">My details</h3>'+L.filter(function(r){return r[1]}).map(function(r){return row(r[0],esc(r[1]))}).join("")+'<button onclick="history.back()">← Back</button></div>';
 }
 function load(){try{return JSON.parse(localStorage.getItem("akm"))}catch(e){return null}}
 function out(){st=init();st.v=load()?"unlock":"welcome";draw()}
@@ -130,7 +120,7 @@ function draw(){
  else if(v=="setup")h=vSetup();else if(v=="unlock")h=vUnlock();else if(v=="signup")h=vSignup();
  else if(v=="home")h=vHome();else if(v=="team")h=vTeam();else if(v=="reset")h=vReset();
  else if(v=="me")h=vMe();else if(v=="elec")h=vElec();else if(v=="sec")h=vSec();else if(v=="oth")h=vOth();
- $("app").innerHTML=h+'<p class="m" style="text-align:center;margin:auto 0 0;padding-top:12px">Akshaaram · v8 · demo data only</p>';
+ $("app").innerHTML=h+'<p class="m" style="text-align:center;margin:auto 0 0;padding-top:12px">Akshaaram · v9 · demo data only</p>';
  if(v=="oth")oth();sync();
  var c=$("app").firstElementChild;if(c&&/^(welcome|login|signup|otp|setup|unlock|reset)$/.test(v))c.style.margin="auto 0";
 }
