@@ -18,28 +18,20 @@
 html{background:var(--bg)}
 body{margin:0;background:var(--bg);color:var(--tx);font:15px system-ui,sans-serif;-webkit-tap-highlight-color:transparent}
 #app{max-width:480px;margin:0 auto;min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;padding:max(16px,env(safe-area-inset-top)) 16px max(16px,env(safe-area-inset-bottom))}
-.card{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:16px;margin-bottom:16px}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:14px;margin-bottom:12px}
 label{display:block;font-size:13px;color:var(--mut)}
 input,select{width:100%;height:40px;border:1px solid var(--bd);border-radius:10px;padding:0 10px;margin:4px 0 8px;background:var(--card);color:var(--tx);font-size:15px}
 button{width:100%;height:42px;border-radius:10px;border:1px solid var(--bd);background:var(--card);color:var(--tx);font-size:15px;margin-top:6px}
 button.p{background:var(--ac);color:#fff;border:0;font-weight:600}
-.g{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin:14px 0 18px}
+.g{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:8px}
 .t{height:auto;aspect-ratio:1;margin:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;font-weight:600;padding:6px;border-radius:14px}
 .t b{font-size:26px}
 .m{color:var(--mut);font-size:13px}
 .er{color:var(--er);font-size:13px;min-height:16px}
 .ok{color:var(--ok)}
-.bar{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;gap:10px}
+.bar{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;gap:8px}
 .bar button{width:auto;padding:0 12px;height:34px;margin:0}
 .res{border-left:4px solid var(--ac)}
-#ol .card{line-height:1.8}
-.back{margin:4px 0 16px}
-.bar .t1{flex:1;min-width:0}
-.av{width:40px;height:40px;border-radius:50%;background:var(--ac);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;overflow:hidden;flex:none}
-.av img{width:100%;height:100%;object-fit:cover}
-.bar button.av{width:40px;height:40px;padding:0;border:0;border-radius:50%}
-.av.big{width:104px;height:104px;font-size:36px;margin:0 auto 14px}
-.kv{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid var(--bd);word-break:break-word;text-align:right}
 .sg div{padding:8px;border-bottom:1px solid var(--bd);cursor:pointer}
 .otp{display:flex;gap:6px}
 .otp input{text-align:center;padding:0}
@@ -73,15 +65,54 @@ var SOK=(function(){try{localStorage.setItem("akt","1");localStorage.removeItem(
 function init(){return{v:"welcome",role:"",dept:"",sec:"",p:"",f:"",sh:"",fp:"",after:"setup",reset:false,em:"",ps:"",ph:"",ask:null,team:["Ravi Patel","Mehul Shah","Kiran Joshi","Amit Desai"],toast:""}}
 var st=init();
 function $(i){return document.getElementById(i)}
-/* ACCOUNTS (saved on this device) */
-var MEM={};
-function users(){try{return JSON.parse(localStorage.getItem("aku"))||MEM}catch(e){return MEM}}
-function saveUser(em,u){var a=users();a[em]=u;MEM=a;try{localStorage.setItem("aku",JSON.stringify(a));return true}catch(e){return false}}
-function me(){var u=users()[st.em];if(u)return u;var p=load()||{};return{name:"",mobile:"",photo:"",ps:p.ps,ph:p.ph}}
-function esc(t){return String(t||"").replace(/[&<>"']/g,function(c){return"&#"+c.charCodeAt(0)+";"})}
-function who(){return me().name||(st.em||"").split("@")[0]||"User"}
-function avatar(){var u=me();return u.photo?'<img alt="" src="'+esc(u.photo)+'">':esc(who().trim().split(/\s+/).slice(0,2).map(function(w){return w[0]}).join("").toUpperCase())}
 function go(v,o){Object.assign(st,o||{});st.v=v;draw()}
+/* BACK SWIPE: each inner screen gets one history step */
+function up(s){
+ var v=s.v,to=function(o){return Object.assign({},s,o)},dv=s.dept=="Electrical"?"elec":"oth";
+ if(v=="login")return to({v:"welcome"});
+ if(v=="signup")return to({v:"login"});
+ if(v=="otp")return to({v:s.after=="login"?"signup":"login"});
+ if(v=="setup")return to({v:s.reset?"unlock":"login"});
+ if(v=="reset")return to({v:"unlock"});
+ if(v=="me")return to({v:s.from});
+ if(v=="team")return s.ask?to({ask:null}):to({v:dv});
+ if(v=="sec")return s.sh?to({sh:""}):s.f?to({f:""}):s.p?to({p:""}):to({v:"elec"});
+ if((v=="elec"||v=="oth")&&s.role=="Main Committee")return to({v:"home"});
+ return null;
+}
+function depth(){var n=0,s=st;while(s=up(s))n++;return n}
+var skip=false;
+function sync(){
+ if(skip)return;
+ var d=depth(),c=(history.state&&history.state.d)||0;
+ if(d>c)for(var i=c+1;i<=d;i++)history.pushState({d:i},"");
+ else if(d<c){skip=true;history.go(d-c)}
+}
+window.addEventListener("popstate",function(e){
+ if(skip){skip=false;sync();return}
+ var t=(e.state&&e.state.d)||0,s;
+ while(depth()>t&&(s=up(st)))st=s;
+ draw();
+});
+/* PROFILE: name, mobile, email */
+function prof(){try{return JSON.parse(localStorage.getItem("akp"))}catch(e){return null}}
+function esc(x){return String(x||"").replace(/&/g,"&amp;").replace(/"/g,"&quot;").replace(/</g,"&lt;")}
+function openMe(){if(st.v!="me")go("me",{from:st.v})}
+function vMe(){
+ var p=prof()||{},a=load()||{};
+ return'<div class="card"><h3 style="margin:0 0 6px">My details</h3><label>Full name<input id="n" value="'+esc(p.n)+'"></label><label>Mobile (10 digits)<input id="mo" inputmode="numeric" maxlength="10" value="'+esc(p.mo)+'"></label><label>Email<input id="e" type="email" value="'+esc(p.e||a.em)+'"></label><div class="er" id="er"></div><button class="p" onclick="saveMe()">Save changes</button><button onclick="history.back()">← Back</button></div>';
+}
+function saveMe(){
+ var n=$("n").value.trim(),mo=$("mo").value,e=$("e").value.trim().toLowerCase(),er=$("er");
+ if(!n)return er.textContent="Enter your name";
+ if(!/^\d{10}$/.test(mo))return er.textContent="Enter a 10-digit mobile number";
+ if(!/^\S+@\S+\.\S+$/.test(e))return er.textContent="Enter a valid email";
+ try{
+  localStorage.setItem("akp",JSON.stringify({n:n,mo:mo,e:e}));
+  var a=load();if(a){a.em=e;localStorage.setItem("akm",JSON.stringify(a))}
+  st.em=e;er.className="ok";er.textContent="Saved";
+ }catch(x){er.textContent="Could not save on this device"}
+}
 function load(){try{return JSON.parse(localStorage.getItem("akm"))}catch(e){return null}}
 function out(){st=init();st.v=load()?"unlock":"welcome";draw()}
 function enter(){if(st.role=="Main Committee")go("home");else go(st.dept=="Electrical"?"elec":"oth")}
@@ -89,20 +120,19 @@ function bk(){go(st.dept=="Electrical"?"elec":"oth")}
 function pick(k,v){st[k]=v;draw()}
 function tl(l,c){return'<button class="t" onclick="'+c+'">'+l+'</button>'}
 function bar(t,back){
- return'<div class="bar"><button class="av" aria-label="My profile" onclick="openProfile()">'+avatar()+'</button><div class="t1"><b>'+t+'</b><div class="m">'+esc(who())+" · "+st.role+'</div></div><div style="display:flex;gap:6px">'
+ return'<div class="bar"><div><b>'+t+'</b><div class="m">'+st.role+(st.dept?" · "+st.dept:"")+'</div></div><div style="display:flex;gap:6px">'
  +(st.role=="Department Head"?'<button onclick="go(\'team\')">Team</button>':'')
- +'<button onclick="out()">Logout</button></div></div>'+(back?'<button class="back" onclick="'+back+'">← Back</button>':'');
+ +'<button onclick="openMe()">Profile</button><button onclick="out()">Logout</button></div></div>'+(back?'<button onclick="'+back+'">← Back</button>':'');
 }
 function draw(){
  var v=st.v,h="";
  if(v=="welcome")h=vWelcome();else if(v=="login")h=vLogin();else if(v=="otp")h=vOtp();
  else if(v=="setup")h=vSetup();else if(v=="unlock")h=vUnlock();else if(v=="signup")h=vSignup();
  else if(v=="home")h=vHome();else if(v=="team")h=vTeam();else if(v=="reset")h=vReset();
- else if(v=="hello")h=vHello();else if(v=="profile")h=vProfile();
- else if(v=="elec")h=vElec();else if(v=="sec")h=vSec();else if(v=="oth")h=vOth();
+ else if(v=="me")h=vMe();else if(v=="elec")h=vElec();else if(v=="sec")h=vSec();else if(v=="oth")h=vOth();
  $("app").innerHTML=h+'<p class="m" style="text-align:center;margin:auto 0 0;padding-top:12px">Akshaaram · v8 · demo data only</p>';
- if(v=="oth")oth();
- var c=$("app").firstElementChild;if(c&&/^(welcome|login|signup|otp|setup|unlock|reset|hello)$/.test(v))c.style.margin="auto 0";
+ if(v=="oth")oth();sync();
+ var c=$("app").firstElementChild;if(c&&/^(welcome|login|signup|otp|setup|unlock|reset)$/.test(v))c.style.margin="auto 0";
 }
 window.addEventListener("beforeinstallprompt",function(e){e.preventDefault();window.dp=e;if(st.v=="welcome")draw()});
 function inst(){if(window.dp){window.dp.prompt();window.dp=null;draw()}}
@@ -124,21 +154,20 @@ async function useFP(id){
 }
 /* 1. WELCOME */
 function vWelcome(){
- return'<div class="card" style="text-align:center;padding:28px 16px"><div style="font-size:42px">🕉️</div><h2 style="margin:8px 0 4px;color:var(--ac)">Akshaaram</h2><div style="font-weight:600">Jay Swaminarayan</div><div class="m" style="margin:4px 0 18px">Welcome to Akshardham Electrical Map</div><button class="p" onclick="go(\'signup\')">Create account</button><button onclick="go(\'login\')">Login</button>'+(window.dp?'<button onclick="inst()">Install app</button>':'')+(/iPhone|iPad/.test(navigator.userAgent)?'<div class="m" style="margin-top:10px">To install: tap Share, then Add to Home Screen.</div>':'')
+ return'<div class="card" style="text-align:center;padding:28px 16px"><div style="font-size:42px">🕉️</div><h2 style="margin:8px 0 4px;color:var(--ac)">Akshaaram</h2><div style="font-weight:600">Jay Swaminarayan</div><div class="m" style="margin:4px 0 18px">Welcome to Akshardham Electrical Map</div><button class="p" onclick="go(\'login\')">Login</button>'+(window.dp?'<button onclick="inst()">Install app</button>':'')+(/iPhone|iPad/.test(navigator.userAgent)?'<div class="m" style="margin-top:10px">To install: tap Share, then Add to Home Screen.</div>':'')
  +(SOK?'':'<div class="er" style="margin-top:10px">This browser cannot remember you. Open this link in Chrome in a normal tab, not inside WhatsApp or private mode.</div>')+'</div>';
 }
 /* 2. LOGIN (role on the same screen) */
 function vLogin(){
- var t=st.toast;st.toast="";
- return'<div class="card"><h3 style="margin:0 0 8px">Login</h3>'+(t?'<div class="ok" style="margin-bottom:10px">'+t+'</div>':'')
- +'<label>Email<input id="e" type="email" value="'+esc(st.em)+'"></label>'
+ return'<div class="card"><h3 style="margin:0 0 8px">Login</h3>'
+ +'<label>Email<input id="e" type="email" value="'+esc((prof()||{}).e)+'"></label>'
  +'<label>App password<input id="pw" type="password"></label>'
  +'<label>Role<select id="ro" onchange="rch()"><option>Main Committee</option><option>Department Head</option><option>Worker</option></select></label>'
  +'<div id="dp" style="display:none"><label>Which department are you from?<select id="dd">'+D.map(function(d){return'<option>'+d+'</option>'}).join("")+'</select></label></div>'
  +'<label>Access password<input id="ap" type="password" inputmode="numeric"></label>'
  +'<div class="m">Demo: Committee 1111 · Head 2222 · Worker 3333</div>'
  +'<div class="er" id="er"></div><button class="p" onclick="login()">Log in</button>'
- +'<button onclick="go(\'signup\')">New user? Create account</button><button onclick="go(\'welcome\')">← Back</button></div>';
+ +(prof()?'':'<button onclick="go(\'signup\')">New user? Create account</button>')+'<button onclick="go(\'welcome\')">← Back</button></div>';
 }
 function rch(){$("dp").style.display=$("ro").value=="Main Committee"?"none":"block"}
 async function login(){
@@ -146,12 +175,11 @@ async function login(){
  if(!/^\S+@\S+\.\S+$/.test($("e").value))return er.textContent="Enter a valid email";
  if(!$("pw").value)return er.textContent="Enter your password";
  if($("ap").value!=ok[r])return er.textContent="Wrong access password";
- var em=$("e").value.trim().toLowerCase(),u=users()[em],dd=$("dd").value;
- if(!u)return er.textContent="No account for this email. Create an account first.";
- if(await hp($("pw").value,u.ps)!=u.ph)return er.textContent="Wrong app password";
- st.role=r;st.dept=r=="Main Committee"?"":dd;st.reset=false;
- st.em=em;st.ps=u.ps;st.ph=u.ph;
- if(load())return greet();
+ st.role=r;st.dept=r=="Main Committee"?"":$("dd").value;st.reset=false;
+ st.em=$("e").value.trim().toLowerCase();
+ st.ps=b64(crypto.getRandomValues(new Uint8Array(16)));
+ st.ph=await hp($("pw").value,st.ps);
+ if(load())return enter();
  go("otp",{after:"setup"});
 }
 /* SIGNUP */
@@ -159,16 +187,13 @@ function vSignup(){return'<div class="card"><h3 style="margin:0 0 6px">Create ac
  +R.map(function(r){return'<div class="m">○ '+r[0]+'</div>'}).join("")
  +'</div><div class="er" id="er"></div><button class="p" onclick="signup()">Send OTP</button><button onclick="go(\'login\')">Back</button></div>'}
 function chk(){var v=$("pw").value;$("ck").innerHTML=R.map(function(r){var ok=r[1](v);return'<div class="m '+(ok?"ok":"")+'">'+(ok?"✔":"○")+" "+r[0]+'</div>'}).join("")}
-async function signup(){
+function signup(){
  var er=$("er"),v=$("pw").value;
  if(!$("n").value.trim())return er.textContent="Enter your name";
  if(!/^\S+@\S+\.\S+$/.test($("e").value))return er.textContent="Enter a valid email";
  if(!/^\d{10}$/.test($("mo").value))return er.textContent="Enter a 10-digit mobile number";
  if(!R.every(function(r){return r[1](v)}))return er.textContent="Password does not meet all rules";
- var em=$("e").value.trim().toLowerCase(),name=$("n").value.trim(),mob=$("mo").value;
- if(users()[em])return er.textContent="Account already exists. Please log in.";
- var salt=b64(crypto.getRandomValues(new Uint8Array(16)));
- st.pend={em:em,u:{name:name,mobile:mob,photo:"",ps:salt,ph:await hp(v,salt)}};
+ st.prof={n:$("n").value.trim(),e:$("e").value.trim().toLowerCase(),mo:$("mo").value};
  go("otp",{after:"login"});
 }
 /* 3. OTP (demo) */
@@ -177,7 +202,7 @@ function vOtp(){return'<div class="card"><h3 style="margin:0 0 6px">Verify</h3><
 function ver(){
  var n=0;document.querySelectorAll(".otp input").forEach(function(i){if(i.value.length==1)n++});
  if(n<12)return $("er").textContent="Enter all 6 digits in both OTPs";
- if(st.after=="login"&&st.pend){saveUser(st.pend.em,st.pend.u);st.em=st.pend.em;st.pend=null;st.toast="Account created. Now log in."}
+ if(st.after=="login"&&st.prof){try{localStorage.setItem("akp",JSON.stringify(st.prof))}catch(e){}}
  go(st.after||"login");
 }
 /* 4. PIN + FINGERPRINT (one screen) */
@@ -204,21 +229,28 @@ async function saveSetup(){
   if(!load())throw new Error("browser did not keep the data");
  }catch(e){
   $("er").textContent="Could not save on this device ("+e.message+"). Opening the app without it.";
-  setTimeout(greet,1500);return;
+  setTimeout(enter,1500);return;
  }
- greet();
+ enter();
 }
 /* 5. NEXT TIMES: fingerprint or PIN only */
 function vUnlock(){
  var p=load();
- return'<div class="card"><h2 style="margin:0 0 4px;color:var(--ac)">Akshaaram</h2><div class="m">Welcome back · '+esc((users()[p.em]||{}).name||p.role)+' · '+p.role+(p.dept?" · "+p.dept:"")+'</div>'
+ return'<div class="card"><h2 style="margin:0 0 4px;color:var(--ac)">Akshaaram</h2><div class="m">Welcome back · '+p.role+(p.dept?" · "+p.dept:"")+'</div>'
  +'<label style="margin-top:10px">Enter PIN<input id="pin" type="password" inputmode="numeric" maxlength="6" onkeydown="if(event.key==\'Enter\')pinIn()"></label><div class="er" id="er"></div>'
  +'<button class="p" onclick="pinIn()">Unlock</button>'
- +(p.fp?'<button onclick="fpIn()">Use fingerprint</button>':'')
+ +'<button onclick="fpIn()">'+(p.fp?"Unlock with fingerprint":"Add fingerprint (enter PIN first)")+'</button>'
  +'<button onclick="go(\'reset\')">Forgot PIN? Reset PIN</button></div>';
 }
-function resume(){var p=load();st.role=p.role;st.dept=p.dept;st.em=p.em;greet()}
-async function fpIn(){try{await useFP(load().fp);resume()}catch(e){$("er").textContent="Fingerprint failed or cancelled. Use your PIN."}}
+function resume(){var p=load();st.role=p.role;st.dept=p.dept;enter()}
+async function fpIn(){
+ var p=load(),er=$("er");
+ if(p.fp){try{await useFP(p.fp);resume()}catch(e){er.textContent="Fingerprint failed or cancelled. Use your PIN."}return}
+ var v=$("pin").value;
+ if(!v||await hp(v,p.salt)!=p.pin)return er.textContent="Enter your correct PIN first, then tap again";
+ try{p.fp=await enrollFP();localStorage.setItem("akm",JSON.stringify(p));resume()}
+ catch(e){er.textContent="Fingerprint is not available or was cancelled. Use your PIN."}
+}
 async function pinIn(){
  var p=load(),v=$("pin").value;
  if(!/^\d{4,6}$/.test(v))return $("er").textContent="Enter your 4 to 6 digit PIN";
@@ -226,7 +258,7 @@ async function pinIn(){
  resume();
 }
 function forget(){
- try{localStorage.removeItem("akm")}catch(e){}
+ try{localStorage.removeItem("akm");localStorage.removeItem("akp")}catch(e){}
  st=init();go("login");
 }
 /* RESET PIN (email + app password) */
@@ -244,49 +276,6 @@ async function doReset(){
  if(await hp($("pw").value,p.ps)!=p.ph)return er.textContent="Wrong app password";
  st.role=p.role;st.dept=p.dept;st.em=p.em;st.ps=p.ps;st.ph=p.ph;st.fp="";st.reset=true;
  go("setup");
-}
-/* WELCOME WITH NAME */
-var ht;
-function greet(){go("hello");clearTimeout(ht);ht=setTimeout(cont,2200)}
-function cont(){clearTimeout(ht);if(st.v=="hello")enter()}
-function vHello(){
- return'<div class="card pop" style="text-align:center;padding:32px 16px"><div class="av big">'+avatar()+'</div><div class="m">Jay Swaminarayan</div><h2 style="margin:8px 0;color:var(--ac)">Welcome, '+esc(who())+'</h2><div class="m" style="margin-bottom:16px">'+st.role+(st.dept?" · "+st.dept:"")+'</div><button class="p" onclick="cont()">Continue</button></div>';
-}
-/* PROFILE */
-function openProfile(){if(st.v!="profile")st.prev=st.v;go("profile")}
-function kv(k,v){return'<div class="kv"><span class="m">'+k+'</span><span>'+v+'</span></div>'}
-function vProfile(){
- var u=me(),t=st.toast;st.toast="";
- return bar("My profile","go(st.prev)")+(t?'<div class="card ok">'+t+'</div>':'')
- +'<div class="card" style="text-align:center"><div class="av big">'+avatar()+'</div>'
- +'<input id="ph" type="file" accept="image/*" hidden onchange="addPhoto(this.files[0])">'
- +'<button onclick="$(\'ph\').click()">'+(u.photo?"Change photo":"Add photo (optional)")+'</button>'
- +(u.photo?'<button onclick="setMe(\'photo\',\'\',\'Photo removed\')">Remove photo</button>':'')+'<div class="er" id="er"></div></div>'
- +'<div class="card">'+kv("Name",esc(who()))+kv("Designation",st.role)+kv("Department",st.dept||"All departments")+kv("Email",esc(st.em)||"-")+kv("Mobile",esc(u.mobile)||"-")+'</div>'
- +'<div class="card"><label>Full name<input id="nm" value="'+esc(u.name)+'"></label><label>Mobile (10 digits)<input id="mb" inputmode="numeric" maxlength="10" value="'+esc(u.mobile)+'"></label><div class="er" id="er2"></div><button class="p" onclick="saveProfile()">Save details</button></div>';
-}
-function setMe(k,v,msg){
- var u=me();u[k]=v;
- st.toast=saveUser(st.em,u)?msg:"Could not save on this device";draw();
-}
-function saveProfile(){
- var n=$("nm").value.trim(),m=$("mb").value.trim();
- if(!n)return $("er2").textContent="Enter your name";
- if(m&&!/^\d{10}$/.test(m))return $("er2").textContent="Enter a 10-digit mobile number";
- var u=me();u.name=n;u.mobile=m;
- st.toast=saveUser(st.em,u)?"Details saved":"Could not save on this device";draw();
-}
-/* photo is cropped to a small square so it fits in device storage */
-function addPhoto(f){
- if(!f)return;
- var url=URL.createObjectURL(f),im=new Image();
- im.onload=function(){
-  var c=document.createElement("canvas"),z=Math.min(im.width,im.height);c.width=c.height=256;
-  c.getContext("2d").drawImage(im,(im.width-z)/2,(im.height-z)/2,z,z,0,0,256,256);
-  URL.revokeObjectURL(url);setMe("photo",c.toDataURL("image/jpeg",.8),"Photo saved");
- };
- im.onerror=function(){URL.revokeObjectURL(url);$("er").textContent="Could not read this photo. Try a JPG or PNG."};
- im.src=url;
 }
 /* HOME */
 function vHome(){return bar("Departments")+'<div class="g">'+D.map(function(d){return tl('<b>'+IC[d]+'</b>'+d,"openD('"+d+"')")}).join("")+'</div>'}
