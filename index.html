@@ -226,7 +226,7 @@ function addPhoto(f){
 function load(){try{return JSON.parse(localStorage.getItem("akm"))}catch(e){return null}}
 function out(){
  clearInterval(otpTimer);clearTimeout(ht);autoFpTried=false;
- try{sessionStorage.removeItem("ak_unlocked")}catch(e){}
+ try{sessionStorage.removeItem("ak_unlocked");sessionStorage.removeItem("ak_state")}catch(e){}
  st=init();st.v=load()?"unlock":"welcome";draw();
 }
 function enter(){if(st.role=="Main Committee")go("home");else go(st.dept=="Electrical"?"elec":"oth")}
@@ -250,6 +250,7 @@ function draw(){
  if(v=="unlock"&&$("unlockPin"))bindPinBoxes("unlockPin",true);
  if(v=="setup"){bindPinBoxes("setupPin1",false);bindPinBoxes("setupPin2",false)}
  if(v=="login")checkPwRules();
+ try{if(sessionStorage.getItem("ak_unlocked")==="1"&&!/^(welcome|login|otp|setup|unlock|hello)$/.test(st.v)){sessionStorage.setItem("ak_state",JSON.stringify({v:st.v,dept:st.dept,sec:st.sec,p:st.p,f:st.f,sh:st.sh,from:st.from,edit:st.edit}))}}catch(e){}
  sync();
  var c=$("app").firstElementChild;if(c&&/^(login|otp|setup|hello)$/.test(v))c.style.margin="auto 0";
 }
@@ -670,7 +671,7 @@ async function pinIn(){
 function forget(msg){
  autoFpTried=false;clearTimeout(ht);
  var d=load();
- try{localStorage.removeItem("akm");sessionStorage.removeItem("ak_unlocked")}catch(e){}
+ try{localStorage.removeItem("akm");sessionStorage.removeItem("ak_unlocked");sessionStorage.removeItem("ak_state")}catch(e){}
  st=init();go("login",{em:d?d.em:"",name:d?d.name:"",mobile:d?d.mobile:"",toast:msg||""});
 }
 function vHome(){return bar("Departments")+'<div class="g">'+D.map(function(d){return tl('<b>'+IC[d]+'</b>'+d,"openD('"+d+"')")}).join("")+'</div>'}
@@ -743,7 +744,10 @@ function mvYes(){var a=st.ask;st.toast=st.team[a.i]+" moved to "+a.d;st.team.spl
 var _d=load();
 if(_d&&sessionStorage.getItem("ak_unlocked")==="1"){
  ["role","dept","name","mobile","em","rt","fp"].forEach(function(k){st[k]=_d[k]||""});
- enter();
+ var _s=null;
+ try{_s=JSON.parse(sessionStorage.getItem("ak_state")||"null")}catch(e){}
+ if(_s&&_s.v){Object.assign(st,_s);draw()}
+ else{enter()}
 }else{
  st.v=_d?"unlock":"welcome";
  draw();
