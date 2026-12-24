@@ -16,49 +16,63 @@
 @media(prefers-color-scheme:dark){:root{--bg:#1d1610;--card:#2a2019;--tx:#f5e9d8;--mut:#b9a58f;--bd:#443526;--ac:#f09a4a;--ok:#4cc38a;--er:#ff7b6b}}
 *{box-sizing:border-box}
 html{background:var(--bg)}
-body{margin:0;background:var(--bg);color:var(--tx);font:15px system-ui,sans-serif;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--tx);font:15px system-ui,sans-serif;-webkit-tap-highlight-color:transparent;overflow-x:hidden}
 #app{max-width:480px;margin:0 auto;min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;padding:max(16px,env(safe-area-inset-top)) 16px max(16px,env(safe-area-inset-bottom))}
-.card{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:16px;margin-bottom:16px}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:16px;margin-bottom:16px;animation:fadeUp .28s cubic-bezier(.22,.61,.36,1) backwards}
 label{display:block;font-size:13px;color:var(--mut);margin-top:4px}
-input,select{width:100%;height:40px;border:1px solid var(--bd);border-radius:10px;padding:0 10px;margin:4px 0 8px;background:var(--card);color:var(--tx);font-size:15px}
-button{width:100%;height:42px;border-radius:10px;border:1px solid var(--bd);background:var(--card);color:var(--tx);font-size:15px;margin-top:6px;cursor:pointer}
+input,select{width:100%;height:40px;border:1px solid var(--bd);border-radius:10px;padding:0 10px;margin:4px 0 8px;background:var(--card);color:var(--tx);font-size:15px;transition:border-color .2s ease,box-shadow .2s ease}
+input:focus,select:focus{outline:none;border-color:var(--ac);box-shadow:0 0 0 3px color-mix(in srgb,var(--ac) 18%,transparent)}
+button{width:100%;height:42px;border-radius:10px;border:1px solid var(--bd);background:var(--card);color:var(--tx);font-size:15px;margin-top:6px;cursor:pointer;transition:transform .14s ease,opacity .14s ease,background-color .2s ease,border-color .2s ease}
 button.p{background:var(--ac);color:#fff;border:0;font-weight:600}
-button:disabled{opacity:.55}
+button:disabled{opacity:.55;cursor:default}
+button:active{transform:scale(.97);opacity:.9}
 .g{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin:14px 0 18px}
-.t{height:auto;aspect-ratio:1;margin:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;font-weight:600;padding:6px;border-radius:14px}
-.t b{font-size:26px}
+.t{height:auto;aspect-ratio:1;margin:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;font-weight:600;padding:6px;border-radius:14px;animation:popIn .3s cubic-bezier(.22,.61,.36,1) backwards}
+.t:nth-child(1){animation-delay:.02s}
+.t:nth-child(2){animation-delay:.06s}
+.t:nth-child(3){animation-delay:.10s}
+.t:nth-child(4){animation-delay:.14s}
+.t:nth-child(5){animation-delay:.18s}
+.t:nth-child(6){animation-delay:.22s}
+.t b{font-size:26px;transition:transform .2s ease}
+.t:active{transform:scale(.94)}
+.t:active b{transform:scale(1.1)}
 .m{color:var(--mut);font-size:13px}
 .er{color:var(--er);font-size:13px;min-height:16px}
 .ok{color:var(--ok)}
-.bar{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;gap:8px}
+.bar{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;gap:8px;animation:fadeDown .24s ease backwards}
 .bar button{width:auto;padding:0 12px;height:34px;margin:0}
-.bar .av-btn{width:34px;height:34px;border-radius:50%;padding:0;margin:0;border:2px solid var(--ac);background:var(--ac);color:#fff;font-weight:700;font-size:15px;overflow:hidden;display:flex;align-items:center;justify-content:center;cursor:pointer;flex-shrink:0}
+.bar .av-btn{width:34px;height:34px;border-radius:50%;padding:0;margin:0;border:2px solid var(--ac);background:var(--ac);color:#fff;font-weight:700;font-size:15px;overflow:hidden;display:flex;align-items:center;justify-content:center;cursor:pointer;flex-shrink:0;transition:transform .16s ease}
+.bar .av-btn:active{transform:scale(.92)}
 .bar .av-btn img{width:100%;height:100%;object-fit:cover}
 .res{border-left:4px solid var(--ac)}
-.av{width:96px;height:96px;border-radius:50%;margin:0 auto 12px;background:var(--ac);color:#fff;display:flex;align-items:center;justify-content:center;font-size:34px;font-weight:700;overflow:hidden}
+.av{width:96px;height:96px;border-radius:50%;margin:0 auto 12px;background:var(--ac);color:#fff;display:flex;align-items:center;justify-content:center;font-size:34px;font-weight:700;overflow:hidden;animation:popIn .35s cubic-bezier(.22,.61,.36,1) backwards}
 .av img{width:100%;height:100%;object-fit:cover}
-.kv{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--bd);word-break:break-word}
+.kv{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--bd);word-break:break-word;animation:fadeUp .24s ease backwards}
 .kv button{width:auto;height:30px;margin:0 0 0 8px;padding:0 10px;font-size:13px}
-.sg div{padding:8px;border-bottom:1px solid var(--bd);cursor:pointer}
+.sg div{padding:8px;border-bottom:1px solid var(--bd);cursor:pointer;transition:background-color .15s ease;animation:fadeUp .18s ease backwards}
+.sg div:active{background:color-mix(in srgb,var(--ac) 12%,transparent)}
 .otp{display:flex;gap:8px;margin:8px 0 4px}
 .otp input{text-align:center;padding:0;font-size:22px;font-weight:700;letter-spacing:1px;height:50px}
 .pin-mask{-webkit-text-security:disc;text-security:disc}
-.pill{display:inline-block;padding:3px 9px;border-radius:999px;background:color-mix(in srgb,var(--ac) 16%,transparent);color:var(--ac);font-size:12px;font-weight:600;margin-bottom:8px}
+.pill{display:inline-block;padding:3px 9px;border-radius:999px;background:color-mix(in srgb,var(--ac) 16%,transparent);color:var(--ac);font-size:12px;font-weight:600;margin-bottom:8px;animation:popIn .25s ease backwards}
 .pw-row{position:relative}
 .pw-row button{position:absolute;right:6px;top:7px;width:auto;height:32px;margin:0;padding:0 8px;font-size:12px;border:0;background:transparent;color:var(--mut)}
 .rules{font-size:12px;color:var(--mut);margin:-2px 0 8px;line-height:1.45}
-.rules span.pass{color:var(--ok);font-weight:600}
+.rules span.pass{color:var(--ok);font-weight:600;transition:color .2s ease}
 .fp-btn{display:flex;align-items:center;justify-content:center;gap:8px}
 .fp-btn.on{border-color:var(--ok);color:var(--ok);font-weight:600}
-.fp-hero{width:76px;height:76px;border-radius:50%;margin:14px auto 10px;background:color-mix(in srgb,var(--ac) 14%,transparent);border:2px solid var(--ac);display:flex;align-items:center;justify-content:center;font-size:36px;cursor:pointer}
-@keyframes fi{from{opacity:.3;transform:translateY(4px)}to{opacity:1;transform:none}}
-@keyframes zi{from{opacity:.3;transform:scale(.97)}to{opacity:1;transform:none}}
-#app>*{animation:fi .18s ease backwards}
-.g .t{animation:zi .18s ease backwards}
-.pop{animation:fi .2s ease backwards}
-button{transition:transform .12s ease,opacity .12s ease}
-button:active{transform:scale(.98);opacity:.9}
-.t:active{transform:scale(.95)}
+.fp-hero{width:78px;height:78px;border-radius:50%;margin:16px auto 12px;background:color-mix(in srgb,var(--ac) 14%,transparent);border:2px solid var(--ac);display:flex;align-items:center;justify-content:center;font-size:36px;cursor:pointer;animation:pulseRing 2s ease-in-out infinite;transition:transform .16s ease}
+.fp-hero:active{transform:scale(.92)}
+.hello-card{text-align:center;padding:36px 16px;animation:helloZoom .4s cubic-bezier(.22,.61,.36,1) backwards}
+.hello-card h2{animation:fadeUp .4s ease .08s backwards}
+.shake{animation:shake .32s ease}
+@keyframes fadeUp{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+@keyframes fadeDown{from{opacity:0;transform:translateY(-8px)}to{opacity:1;transform:none}}
+@keyframes popIn{from{opacity:0;transform:scale(.92)}to{opacity:1;transform:none}}
+@keyframes helloZoom{from{opacity:0;transform:scale(.88)}to{opacity:1;transform:none}}
+@keyframes pulseRing{0%,100%{box-shadow:0 0 0 0 color-mix(in srgb,var(--ac) 35%,transparent)}50%{box-shadow:0 0 0 12px transparent}}
+@keyframes shake{0%,100%{transform:translateX(0)}20%{transform:translateX(-6px)}40%{transform:translateX(6px)}60%{transform:translateX(-4px)}80%{transform:translateX(4px)}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style></head>
 <body><div id="app"></div>
@@ -176,7 +190,7 @@ function addPhoto(f){
  im.src=url;
 }
 function load(){try{return JSON.parse(localStorage.getItem("akm"))}catch(e){return null}}
-function out(){clearInterval(otpTimer);autoFpTried=false;st=init();st.v=load()?"unlock":"welcome";draw()}
+function out(){clearInterval(otpTimer);clearTimeout(ht);autoFpTried=false;st=init();st.v=load()?"unlock":"welcome";draw()}
 function enter(){if(st.role=="Main Committee")go("home");else go(st.dept=="Electrical"?"elec":"oth")}
 function bk(){go(st.dept=="Electrical"?"elec":"oth")}
 function pick(k,v){st[k]=v;draw()}
@@ -267,7 +281,7 @@ function removeFP(){
 }
 
 function vWelcome(){
- return'<div class="card" style="text-align:center;padding:28px 16px"><div style="font-size:42px">🕉️</div><h2 style="margin:8px 0 4px;color:var(--ac)">Akshaaram</h2><div style="font-weight:600">Jay Swaminarayan</div><div class="m" style="margin:4px 0 18px">Welcome to Akshardham Electrical Map</div><button class="p" onclick="go(\'login\')">Login / Register</button>'+(window.dp?'<button onclick="inst()">Install app</button>':'')
+ return'<div class="card" style="text-align:center;padding:28px 16px"><div style="font-size:42px;animation:popIn .4s ease backwards">🕉️</div><h2 style="margin:8px 0 4px;color:var(--ac)">Akshaaram</h2><div style="font-weight:600">Jay Swaminarayan</div><div class="m" style="margin:4px 0 18px">Welcome to Akshardham Electrical Map</div><button class="p" onclick="go(\'login\')">Login / Register</button>'+(window.dp?'<button onclick="inst()">Install app</button>':'')
  +'<div class="er" style="margin-top:10px">'+(SB_URL.indexOf("http")?"Server setup pending: add the Project URL and key.":"")+(SOK?"":" This browser cannot remember you. Open in Chrome normal tab.")+'</div></div>';
 }
 
@@ -422,6 +436,8 @@ function readPinBoxes(id){
  return [].slice.call(document.querySelectorAll("#"+id+" .d")).map(function(x){return x.value.trim()}).join("");
 }
 function clearPinBoxes(id){
+ var box=$(id);
+ if(box){box.classList.remove("shake");void box.offsetWidth;box.classList.add("shake")}
  [].slice.call(document.querySelectorAll("#"+id+" .d")).forEach(function(x){x.value=""});
  var first=document.querySelector("#"+id+" .d");if(first)first.focus();
 }
@@ -508,27 +524,26 @@ async function saveSetup(){
   if(!load())throw new Error("browser did not keep the data");
  }catch(e){
   $("er").textContent="Could not save on this device ("+e.message+"). Opening without lock.";
-  setTimeout(enter,1200);return;
+  setTimeout(greet,1000);return;
  }
- enter();
+ greet();
 }
 
-/* 5. UNLOCK (FINGERPRINT FIRST -> 3 TRIES -> AUTO PIN FALLBACK) */
+/* 5. UNLOCK (FINGERPRINT FIRST -> NO TRIAL NUMBER -> 3 FAILS AUTO PIN) */
 var autoFpTried=false;
 function vUnlock(){
  var p=load();
  var useFpFirst=p&&p.fp&&!st.showPinFallback&&st.fpFails<3;
  if(useFpFirst&&!autoFpTried){
   autoFpTried=true;
-  setTimeout(function(){if(st.v==="unlock"&&!st.showPinFallback&&st.fpFails<3)fpIn()},200);
+  setTimeout(function(){if(st.v==="unlock"&&!st.showPinFallback&&st.fpFails<3)fpIn()},220);
  }
  var erMsg=st.toast||"";st.toast="";
 
  if(useFpFirst){
-  var left=3-st.fpFails;
   return'<div class="card" style="text-align:center"><h2 style="margin:0 0 4px;color:var(--ac)">Akshaaram</h2><div class="m">'+esc(p.name)+' · '+p.role+(p.dept?" · "+p.dept:"")+'</div>'
   +'<div class="fp-hero" onclick="fpIn()" title="Tap to unlock">👆</div>'
-  +'<div class="m" style="margin-bottom:8px">Tap to unlock with fingerprint ('+left+' '+(left===1?'try':'tries')+' left)</div>'
+  +'<div class="m" style="margin-bottom:8px">Tap to unlock with fingerprint</div>'
   +'<div class="er" id="er">'+esc(erMsg)+'</div>'
   +'<button class="p fp-btn" onclick="fpIn()">Try Fingerprint Again</button>'
   +'<button onclick="st.showPinFallback=true;draw()">Use 4-digit PIN instead</button>'
@@ -544,13 +559,13 @@ function vUnlock(){
  +'<button onclick="forget()">New Login / Forgot PIN</button></div>';
 }
 
-/* INSTANT OPEN + BACKGROUND SESSION CHECK */
+/* ANIMATED WELCOME -> INSTANT HOME + BACKGROUND SESSION CHECK */
 function resume(){
  var p=load();
  p.tries=0;localStorage.setItem("akm",JSON.stringify(p));
  st.fpFails=0;st.showPinFallback=false;autoFpTried=false;
  ["role","dept","name","mobile","em","rt","fp"].forEach(function(k){st[k]=p[k]||""});
- enter();
+ greet();
  (async function(){
   try{
    await session();
@@ -563,9 +578,9 @@ function resume(){
  })();
 }
 var ht;
-function greet(){go("hello");clearTimeout(ht);ht=setTimeout(cont,1800)}
+function greet(){go("hello");clearTimeout(ht);ht=setTimeout(cont,1100)}
 function cont(){clearTimeout(ht);if(st.v=="hello")enter()}
-function vHello(){return'<div class="card pop" style="text-align:center;padding:32px 16px">'+avatar()+'<div class="m">Jay Swaminarayan</div><h2 style="color:var(--ac)">Welcome, '+esc(st.name)+'</h2><button class="p" onclick="cont()">Continue</button></div>'}
+function vHello(){return'<div class="card hello-card" onclick="cont()">'+avatar()+'<div class="m">Jay Swaminarayan</div><h2 style="color:var(--ac);margin:8px 0 4px">Welcome, '+esc(st.name)+'</h2></div>'}
 async function fpIn(){
  var p=load();
  if(!p||!p.fp||st.fpFails>=3){st.showPinFallback=true;draw();return}
@@ -576,9 +591,9 @@ async function fpIn(){
   st.fpFails++;
   if(st.fpFails>=3){
    st.showPinFallback=true;
-   st.toast="Fingerprint failed 3 times. Please enter your 4-digit PIN.";
+   st.toast="Please enter your 4-digit PIN.";
   }else{
-   st.toast="Fingerprint not matched. "+(3-st.fpFails)+" "+(3-st.fpFails===1?"try":"tries")+" left.";
+   st.toast="Fingerprint not matched. Try again.";
   }
   draw();
  }
@@ -596,7 +611,7 @@ async function pinIn(){
  resume();
 }
 function forget(msg){
- autoFpTried=false;
+ autoFpTried=false;clearTimeout(ht);
  var d=load();
  try{localStorage.removeItem("akm")}catch(e){}
  st=init();go("login",{em:d?d.em:"",name:d?d.name:"",mobile:d?d.mobile:"",toast:msg||""});
@@ -641,7 +656,7 @@ function showR(c){
  var n=0,L=["Lights","Fan","AC unit","Socket","Pump"],a=c.split("-");
  for(var i=0;i<c.length;i++)n+=c.charCodeAt(i);
  $("q").value=c;$("sg").innerHTML="";
- $("res").innerHTML='<div class="card res pop"><b style="font-size:18px">'+c+'</b>'
+ $("res").innerHTML='<div class="card res"><b style="font-size:18px">'+c+'</b>'
  +row("Section",st.sec)+row("Panel",a[1])+(st.sec=="Sabha Mandap"?row("Floor",a[2]):"")
  +row("Shaft",a[a.length-2])+row("MCB",a[a.length-1])+row("Amps",[6,10,16,32][n%4]+" A")
  +row("Connected to",L[n%5])+row("Status","Operational")
