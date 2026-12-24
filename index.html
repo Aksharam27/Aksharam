@@ -224,7 +224,11 @@ function addPhoto(f){
  im.src=url;
 }
 function load(){try{return JSON.parse(localStorage.getItem("akm"))}catch(e){return null}}
-function out(){clearInterval(otpTimer);clearTimeout(ht);autoFpTried=false;st=init();st.v=load()?"unlock":"welcome";draw()}
+function out(){
+ clearInterval(otpTimer);clearTimeout(ht);autoFpTried=false;
+ try{sessionStorage.removeItem("ak_unlocked")}catch(e){}
+ st=init();st.v=load()?"unlock":"welcome";draw();
+}
 function enter(){if(st.role=="Main Committee")go("home");else go(st.dept=="Electrical"?"elec":"oth")}
 function bk(){go(st.dept=="Electrical"?"elec":"oth")}
 function pick(k,v){st[k]=v;draw()}
@@ -568,6 +572,7 @@ async function saveSetup(){
   var s=b64(crypto.getRandomValues(new Uint8Array(16)));
   var d={role:st.role,dept:st.dept,name:st.name,mobile:st.mobile,salt:s,pin:await hp(a,s),fp:st.fp,em:st.em,rt:st.rt,tries:0};
   localStorage.setItem("akm",JSON.stringify(d));
+  try{sessionStorage.setItem("ak_unlocked","1")}catch(e){}
   if(!load())throw new Error("browser did not keep the data");
  }catch(e){
   $("er").textContent="Could not save on this device ("+e.message+"). Opening without lock.";
@@ -614,6 +619,7 @@ function vUnlock(){
 function resume(){
  var p=load();
  p.tries=0;localStorage.setItem("akm",JSON.stringify(p));
+ try{sessionStorage.setItem("ak_unlocked","1")}catch(e){}
  st.fpFails=0;st.showPinFallback=false;autoFpTried=false;
  ["role","dept","name","mobile","em","rt","fp"].forEach(function(k){st[k]=p[k]||""});
  greet();
@@ -664,7 +670,7 @@ async function pinIn(){
 function forget(msg){
  autoFpTried=false;clearTimeout(ht);
  var d=load();
- try{localStorage.removeItem("akm")}catch(e){}
+ try{localStorage.removeItem("akm");sessionStorage.removeItem("ak_unlocked")}catch(e){}
  st=init();go("login",{em:d?d.em:"",name:d?d.name:"",mobile:d?d.mobile:"",toast:msg||""});
 }
 function vHome(){return bar("Departments")+'<div class="g">'+D.map(function(d){return tl('<b>'+IC[d]+'</b>'+d,"openD('"+d+"')")}).join("")+'</div>'}
@@ -734,6 +740,12 @@ function vTeam(){
 }
 function mv(i,d){if(!d)return;st.ask={i:i,d:d};draw()}
 function mvYes(){var a=st.ask;st.toast=st.team[a.i]+" moved to "+a.d;st.team.splice(a.i,1);st.ask=null;draw()}
-st.v=load()?"unlock":"welcome";
-draw();
+var _d=load();
+if(_d&&sessionStorage.getItem("ak_unlocked")==="1"){
+ ["role","dept","name","mobile","em","rt","fp"].forEach(function(k){st[k]=_d[k]||""});
+ enter();
+}else{
+ st.v=_d?"unlock":"welcome";
+ draw();
+}
 </script></body></html>
