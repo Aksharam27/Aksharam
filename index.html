@@ -90,6 +90,16 @@ button:active{transform:scale(.97);opacity:.9}
 .map-dot{animation:dotPulse 1.4s ease-in-out infinite;transform-origin:center}
 @keyframes dotPulse{0%,100%{r:7;opacity:1}50%{r:11;opacity:.5}}
 
+/* Real Floor Plan Image Map Overlay */
+.img-map-wrap{position:relative;width:100%;border-radius:10px;overflow:hidden;border:1px solid var(--bd);background:#fff}
+.img-map-wrap img{width:100%;display:block;height:auto}
+.map-pin-wrap{position:absolute;transform:translate(-50%,-50%);pointer-events:none;z-index:3}
+.map-pulse{position:absolute;left:50%;top:50%;width:28px;height:28px;border-radius:50%;background:rgba(231,76,60,.32);border:2px solid #e74c3c;transform:translate(-50%,-50%);animation:pinPulse 1.35s ease-out infinite}
+.map-core{position:absolute;left:50%;top:50%;width:12px;height:12px;border-radius:50%;background:#e74c3c;border:2px solid #fff;transform:translate(-50%,-50%);box-shadow:0 1px 4px rgba(0,0,0,.4)}
+.map-tag{position:absolute;left:50%;bottom:18px;transform:translateX(-50%);background:#e74c3c;color:#fff;font-size:10px;font-weight:700;padding:3px 7px;border-radius:6px;white-space:nowrap;box-shadow:0 2px 6px rgba(0,0,0,.28)}
+.map-toggle{width:auto!important;height:28px!important;padding:0 10px!important;font-size:12px!important;margin:6px auto 0!important}
+@keyframes pinPulse{0%{transform:translate(-50%,-50%) scale(.65);opacity:1}100%{transform:translate(-50%,-50%) scale(1.9);opacity:0}}
+
 /* Splash Brand Header: starts center then smoothly moves up */
 .brand-wrap{display:flex;flex-direction:column;justify-content:center;min-height:calc(100dvh - 64px);gap:14px}
 .brand-hero{text-align:center;padding:10px 8px 6px;animation:brandRise .75s cubic-bezier(.22,.61,.36,1) .35s both}
@@ -130,6 +140,35 @@ var SHAFT_DESC={
  7:"Near Sound / Control Room",
  8:"South Exit Corner"
 };
+var SM_MAPS={
+ 1:{
+  img:"sm-floor-1.png",
+  title:"Ground Floor (50m × 30m)",
+  shafts:{
+   1:[24,27],2:[42,27],3:[50,27],4:[58,27],
+   5:[24,78],6:[38,78],7:[46,78],8:[51,78]
+  }
+ },
+ 2:{
+  img:"sm-floor-2.png",
+  title:"First Floor (50m × 30m)",
+  shafts:{
+   1:[20,26],2:[27,26],3:[42,26],4:[53,26],
+   5:[27,78],6:[42,78],7:[53,78],8:[60,78]
+  }
+ },
+ 3:{
+  img:"sm-floor-3.png",
+  title:"Second Floor (50m × 30m)",
+  shafts:{
+   1:[19,26],2:[42,26],3:[52,26],4:[42,82],
+   5:[19,82],6:[30,82],7:[63,72],8:[63,40]
+  }
+ }
+};
+var useImgMap=true;
+function toggleMapMode(code){useImgMap=!useImgMap;showR(code)}
+
 var O={
 Water:[["WV-01","Main valve","North Gate","Open"],["WP-01","Pump 1","Pump house","Running"],["WP-02","Pump 2","Pump house","Standby"],["WT-01","Overhead tank","Tower","Full"]],
 Pipeline:[["PL-01","Main line A","North Gate","Normal"],["PL-02","Main line B","Sabha Mandap","Normal"],["PL-03","Branch line","Yatri Niwas","Under repair"],["PL-04","Fire line","Mahamandir","Normal"]],
@@ -704,8 +743,29 @@ function codes(){
  });
  return a;
 }
-function floorMap(sec,p,f,sh){
+function floorMap(sec,p,f,sh,code){
  var n=parseInt(sh)||1;
+ var floorTxt=sec==="Sabha Mandap"&&f?" · Floor "+f:"";
+ var desc=sec+floorTxt+" · Panel "+p+" · Shaft "+n+" — "+(SHAFT_DESC[n]||"Indoor Panel Box");
+
+ // Real floor plan image overlay for Sabha Mandap
+ if(sec==="Sabha Mandap"&&useImgMap&&SM_MAPS[f]){
+  var fm=SM_MAPS[f];
+  var pt=fm.shafts[n]||[50,50];
+  return'<div class="map-box">'
+  +'<div class="m" style="margin-bottom:6px;font-weight:600">Floor Map · '+fm.title+'</div>'
+  +'<div class="img-map-wrap">'
+  +'<img src="'+fm.img+'" alt="'+fm.title+'" onerror="this.parentNode.innerHTML=\'<div class=m style=padding:18px>Image <b>'+fm.img+'</b> not found. Put it in the same folder as index.html.</div>\'">'
+  +'<div class="map-pin-wrap" style="left:'+pt[0]+'%;top:'+pt[1]+'%">'
+  +'<div class="map-pulse"></div><div class="map-core"></div>'
+  +'<div class="map-tag">'+(code||("S"+n))+'</div>'
+  +'</div></div>'
+  +'<div class="m" style="margin-top:8px;color:var(--tx);font-weight:500">📍 '+desc+'</div>'
+  +'<button class="map-toggle" onclick="toggleMapMode(\''+esc(code||"")+'\')">Switch to Diagram View</button>'
+  +'</div>';
+ }
+
+ // Fallback SVG Diagram View
  var isL=(p==="L"||p==="S1");
  var rects="";
  for(var i=1;i<=8;i++){
@@ -721,8 +781,6 @@ function floorMap(sec,p,f,sh){
    +'<circle cx="'+(x+38)+'" cy="'+(y+8)+'" r="3.5" fill="#fff"/>';
   }
  }
- var floorTxt=sec==="Sabha Mandap"&&f?" · Floor "+f:"";
- var desc=sec+floorTxt+" · Panel "+p+" · Shaft "+n+" — "+(SHAFT_DESC[n]||"Indoor Panel Box");
  return'<div class="map-box">'
  +'<div class="m" style="margin-bottom:6px;font-weight:600">Floor Map'+floorTxt+'</div>'
  +'<svg viewBox="0 0 286 186" style="width:100%;max-width:300px;height:auto;display:block;margin:0 auto">'
@@ -733,6 +791,7 @@ function floorMap(sec,p,f,sh){
  +rects
  +'</svg>'
  +'<div class="m" style="margin-top:8px;color:var(--tx);font-weight:500">📍 '+desc+'</div>'
+ +(sec==="Sabha Mandap"?'<button class="map-toggle" onclick="toggleMapMode(\''+esc(code||"")+'\')">Switch to Floor Plan Image</button>':'')
  +'</div>';
 }
 function vSec(){
@@ -764,7 +823,7 @@ function showR(c){
  +row("Section",st.sec)+row("Panel",a[1])+(st.sec=="Sabha Mandap"?row("Floor",a[2]):"")
  +row("Shaft",a[a.length-2])+row("MCB",a[a.length-1])+row("Amps",[6,10,16,32][n%4]+" A")
  +row("Connected to",L[n%5])+row("Status","Operational")
- +floorMap(st.sec,a[1],st.sec=="Sabha Mandap"?a[2]:"",a[a.length-2])
+ +floorMap(st.sec,a[1],st.sec=="Sabha Mandap"?a[2]:"",a[a.length-2],c)
  +'<div class="m" style="margin-top:6px">Sample data only</div></div>';
 }
 function vOth(){
