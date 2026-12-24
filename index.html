@@ -87,17 +87,12 @@ button:active{transform:scale(.97);opacity:.9}
 
 /* Interactive Floor Map & Blinking Dot */
 .map-box{margin:12px 0 8px;padding:10px;border:1px solid var(--bd);border-radius:12px;background:var(--bg);text-align:center;animation:fadeUp .28s ease backwards}
-.map-dot{animation:dotPulse 1.4s ease-in-out infinite;transform-origin:center}
-@keyframes dotPulse{0%,100%{r:7;opacity:1}50%{r:11;opacity:.5}}
-
-/* Real Floor Plan Image Map Overlay */
 .img-map-wrap{position:relative;width:100%;border-radius:10px;overflow:hidden;border:1px solid var(--bd);background:#fff}
 .img-map-wrap img{width:100%;display:block;height:auto}
 .map-pin-wrap{position:absolute;transform:translate(-50%,-50%);pointer-events:none;z-index:3}
 .map-pulse{position:absolute;left:50%;top:50%;width:28px;height:28px;border-radius:50%;background:rgba(231,76,60,.32);border:2px solid #e74c3c;transform:translate(-50%,-50%);animation:pinPulse 1.35s ease-out infinite}
 .map-core{position:absolute;left:50%;top:50%;width:12px;height:12px;border-radius:50%;background:#e74c3c;border:2px solid #fff;transform:translate(-50%,-50%);box-shadow:0 1px 4px rgba(0,0,0,.4)}
 .map-tag{position:absolute;left:50%;bottom:18px;transform:translateX(-50%);background:#e74c3c;color:#fff;font-size:10px;font-weight:700;padding:3px 7px;border-radius:6px;white-space:nowrap;box-shadow:0 2px 6px rgba(0,0,0,.28)}
-.map-toggle{width:auto!important;height:28px!important;padding:0 10px!important;font-size:12px!important;margin:6px auto 0!important}
 @keyframes pinPulse{0%{transform:translate(-50%,-50%) scale(.65);opacity:1}100%{transform:translate(-50%,-50%) scale(1.9);opacity:0}}
 
 /* Splash Brand Header: starts center then smoothly moves up */
@@ -166,8 +161,6 @@ var SM_MAPS={
   }
  }
 };
-var useImgMap=true;
-function toggleMapMode(code){useImgMap=!useImgMap;showR(code)}
 
 var O={
 Water:[["WV-01","Main valve","North Gate","Open"],["WP-01","Pump 1","Pump house","Running"],["WP-02","Pump 2","Pump house","Standby"],["WT-01","Overhead tank","Tower","Full"]],
@@ -748,8 +741,7 @@ function floorMap(sec,p,f,sh,code){
  var floorTxt=sec==="Sabha Mandap"&&f?" · Floor "+f:"";
  var desc=sec+floorTxt+" · Panel "+p+" · Shaft "+n+" — "+(SHAFT_DESC[n]||"Indoor Panel Box");
 
- // Real floor plan image overlay for Sabha Mandap
- if(sec==="Sabha Mandap"&&useImgMap&&SM_MAPS[f]){
+ if(sec==="Sabha Mandap"&&SM_MAPS[f]){
   var fm=SM_MAPS[f];
   var pt=fm.shafts[n]||[50,50];
   return'<div class="map-box">'
@@ -761,37 +753,11 @@ function floorMap(sec,p,f,sh,code){
   +'<div class="map-tag">'+(code||("S"+n))+'</div>'
   +'</div></div>'
   +'<div class="m" style="margin-top:8px;color:var(--tx);font-weight:500">📍 '+desc+'</div>'
-  +'<button class="map-toggle" onclick="toggleMapMode(\''+esc(code||"")+'\')">Switch to Diagram View</button>'
   +'</div>';
  }
 
- // Fallback SVG Diagram View
- var isL=(p==="L"||p==="S1");
- var rects="";
- for(var i=1;i<=8;i++){
-  var row=Math.floor((i-1)/2);
-  var side=(i-1)%2;
-  var x=isL?(18+side*56):(166+side*56);
-  var y=38+row*36;
-  var act=(i===n);
-  rects+='<rect x="'+x+'" y="'+y+'" width="46" height="28" rx="6" fill="'+(act?'#E8822A26':'transparent')+'" stroke="'+(act?'#E8822A':'#b9a58f')+'" stroke-width="'+(act?'2':'1')+'"/>'
-  +'<text x="'+(x+23)+'" y="'+(y+18)+'" text-anchor="middle" font-size="11" font-weight="'+(act?'700':'400')+'" fill="currentColor">S'+i+'</text>';
-  if(act){
-   rects+='<circle class="map-dot" cx="'+(x+38)+'" cy="'+(y+8)+'" r="7" fill="#e74c3c"/>'
-   +'<circle cx="'+(x+38)+'" cy="'+(y+8)+'" r="3.5" fill="#fff"/>';
-  }
- }
  return'<div class="map-box">'
- +'<div class="m" style="margin-bottom:6px;font-weight:600">Floor Map'+floorTxt+'</div>'
- +'<svg viewBox="0 0 286 186" style="width:100%;max-width:300px;height:auto;display:block;margin:0 auto">'
- +'<rect x="6" y="6" width="274" height="174" rx="10" fill="none" stroke="#b9a58f" stroke-dasharray="4 3"/>'
- +'<text x="68" y="24" text-anchor="middle" font-size="11" fill="#7a6552" font-weight="600">'+(sec==="Sabha Mandap"?"LEFT (L)":"PANEL S1")+'</text>'
- +'<text x="216" y="24" text-anchor="middle" font-size="11" fill="#7a6552" font-weight="600">'+(sec==="Sabha Mandap"?"RIGHT (R)":"PANEL S2")+'</text>'
- +'<line x1="143" y1="16" x2="143" y2="174" stroke="#e8d5bb" stroke-width="2"/>'
- +rects
- +'</svg>'
- +'<div class="m" style="margin-top:8px;color:var(--tx);font-weight:500">📍 '+desc+'</div>'
- +(sec==="Sabha Mandap"?'<button class="map-toggle" onclick="toggleMapMode(\''+esc(code||"")+'\')">Switch to Floor Plan Image</button>':'')
+ +'<div class="m" style="color:var(--tx);font-weight:500">📍 '+desc+'</div>'
  +'</div>';
 }
 function vSec(){
