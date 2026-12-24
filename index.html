@@ -508,19 +508,19 @@ async function saveSetup(){
   if(!load())throw new Error("browser did not keep the data");
  }catch(e){
   $("er").textContent="Could not save on this device ("+e.message+"). Opening without lock.";
-  setTimeout(greet,1200);return;
+  setTimeout(enter,1200);return;
  }
- greet();
+ enter();
 }
 
 /* 5. UNLOCK (FINGERPRINT FIRST -> 3 TRIES -> AUTO PIN FALLBACK) */
 var autoFpTried=false;
 function vUnlock(){
  var p=load();
- var useFpFirst=p&&p.fp&&!st.showPinFallback;
+ var useFpFirst=p&&p.fp&&!st.showPinFallback&&st.fpFails<3;
  if(useFpFirst&&!autoFpTried){
   autoFpTried=true;
-  setTimeout(function(){if(st.v==="unlock"&&!st.showPinFallback)fpIn()},250);
+  setTimeout(function(){if(st.v==="unlock"&&!st.showPinFallback&&st.fpFails<3)fpIn()},200);
  }
  var erMsg=st.toast||"";st.toast="";
 
@@ -543,21 +543,24 @@ function vUnlock(){
  +(p.fp&&st.fpFails<3?'<button class="fp-btn" onclick="st.showPinFallback=false;draw()">👆 Try Fingerprint</button>':'')
  +'<button onclick="forget()">New Login / Forgot PIN</button></div>';
 }
-async function resume(){
+
+/* INSTANT OPEN + BACKGROUND SESSION CHECK */
+function resume(){
  var p=load();
  p.tries=0;localStorage.setItem("akm",JSON.stringify(p));
  st.fpFails=0;st.showPinFallback=false;autoFpTried=false;
  ["role","dept","name","mobile","em","rt","fp"].forEach(function(k){st[k]=p[k]||""});
- if($("er"))$("er").textContent="Checking…";
- try{
-  await session();
-  var u=await myRow();
-  if(!u)return forget("Your access has been removed. Contact the committee.");
-  use(u);keep();
- }catch(e){
-  if(e.status>=400&&e.status<500&&e.status!=429)return forget("Please log in again.");
- }
- greet();
+ enter();
+ (async function(){
+  try{
+   await session();
+   var u=await myRow();
+   if(!u)return forget("Your access has been removed. Contact the committee.");
+   use(u);keep();
+  }catch(e){
+   if(e.status>=400&&e.status<500&&e.status!=429)return forget("Please log in again.");
+  }
+ })();
 }
 var ht;
 function greet(){go("hello");clearTimeout(ht);ht=setTimeout(cont,1800)}
@@ -565,10 +568,10 @@ function cont(){clearTimeout(ht);if(st.v=="hello")enter()}
 function vHello(){return'<div class="card pop" style="text-align:center;padding:32px 16px">'+avatar()+'<div class="m">Jay Swaminarayan</div><h2 style="color:var(--ac)">Welcome, '+esc(st.name)+'</h2><button class="p" onclick="cont()">Continue</button></div>'}
 async function fpIn(){
  var p=load();
- if(!p||!p.fp)return;
+ if(!p||!p.fp||st.fpFails>=3){st.showPinFallback=true;draw();return}
  try{
   await useFP(p.fp);
-  await resume();
+  resume();
  }catch(e){
   st.fpFails++;
   if(st.fpFails>=3){
@@ -590,7 +593,7 @@ async function pinIn(){
   clearPinBoxes("unlockPin");
   return $("er").textContent="Wrong PIN. "+(5-p.tries)+" tries left";
  }
- await resume();
+ resume();
 }
 function forget(msg){
  autoFpTried=false;
