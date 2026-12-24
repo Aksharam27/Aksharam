@@ -21,7 +21,7 @@ body{margin:0;background:var(--bg);color:var(--tx);font:15px system-ui,sans-seri
 .card{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:16px;margin-bottom:16px}
 label{display:block;font-size:13px;color:var(--mut);margin-top:4px}
 input,select{width:100%;height:40px;border:1px solid var(--bd);border-radius:10px;padding:0 10px;margin:4px 0 8px;background:var(--card);color:var(--tx);font-size:15px}
-button{width:100%;height:42px;border-radius:10px;border:1px solid var(--bd);background:var(--card);color:var(--tx);font-size:15px;margin-top:6px}
+button{width:100%;height:42px;border-radius:10px;border:1px solid var(--bd);background:var(--card);color:var(--tx);font-size:15px;margin-top:6px;cursor:pointer}
 button.p{background:var(--ac);color:#fff;border:0;font-weight:600}
 button:disabled{opacity:.55}
 .g{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin:14px 0 18px}
@@ -48,6 +48,8 @@ button:disabled{opacity:.55}
 .pw-row button{position:absolute;right:6px;top:7px;width:auto;height:32px;margin:0;padding:0 8px;font-size:12px;border:0;background:transparent;color:var(--mut)}
 .rules{font-size:12px;color:var(--mut);margin:-2px 0 8px;line-height:1.45}
 .rules span.pass{color:var(--ok);font-weight:600}
+.fp-btn{display:flex;align-items:center;justify-content:center;gap:8px}
+.fp-btn.on{border-color:var(--ok);color:var(--ok);font-weight:600}
 @keyframes fi{from{opacity:.3;transform:translateY(4px)}to{opacity:1;transform:none}}
 @keyframes zi{from{opacity:.3;transform:scale(.97)}to{opacity:1;transform:none}}
 #app>*{animation:fi .18s ease backwards}
@@ -140,9 +142,10 @@ function field(k){
 function kv(k,v){return'<div class="kv"><span class="m">'+k+'</span><span>'+esc(v)+'</span></div>'}
 function vMe(){
  var t=st.toast;st.toast="";
- return'<div class="card">'+(t?'<div class="ok">'+t+'</div>':'')+avatar()
+ return'<div class="card">'+(t?'<div class="ok" style="margin-bottom:8px">'+t+'</div>':'')+avatar()
  +'<input id="ph" type="file" accept="image/*" hidden onchange="addPhoto(this.files[0])"><button onclick="$(\'ph\').click()">'+(photo()?"Change photo":"Add photo (optional)")+'</button>'
  +field("name")+field("mobile")+kv("Email",st.em)+kv("Role",st.role)+kv("Department",st.dept||"All departments")
+ +'<div class="kv"><span class="m">Fingerprint</span><span>'+(st.fp?'<span class="ok">Enabled</span><button onclick="removeFP()">Disable</button>':'<span>Off</span><button onclick="enableFPFromProfile()">Enable</button>')+'</span></div>'
  +(st.role=="Main Committee"?'<button onclick="exportStaffCsv()">Download Staff Excel (CSV)</button>':'')
  +'<div class="er" id="er2"></div><button onclick="history.back()">← Back</button></div>';
 }
@@ -206,14 +209,62 @@ async function hp(p,s){
  if(window.crypto&&crypto.subtle){var b=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(s+p));return b64(b)}
  var h=5381,x=s+p;for(var i=0;i<x.length;i++)h=((h<<5)+h+x.charCodeAt(i))|0;return"f"+h;
 }
+
+/* ENHANCED FINGERPRINT / BIOMETRIC AUTH */
+async function canUseFP(){
+ if(!window.PublicKeyCredential)return false;
+ if(PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable){
+  try{return await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable()}catch(e){return false}
+ }
+ return true;
+}
 async function enrollFP(){
- if(!window.PublicKeyCredential)throw 0;
- var c=await navigator.credentials.create({publicKey:{challenge:crypto.getRandomValues(new Uint8Array(32)),rp:{name:"Akshaaram"},user:{id:crypto.getRandomValues(new Uint8Array(16)),name:"user",displayName:"Akshaaram user"},pubKeyCredParams:[{type:"public-key",alg:-7},{type:"public-key",alg:-257}],authenticatorSelection:{authenticatorAttachment:"platform",userVerification:"required"},timeout:60000}});
+ var ok=await canUseFP();
+ if(!ok)throw new Error("Biometric / Fingerprint is not available on this device or browser.");
+ var c=await navigator.credentials.create({
+  publicKey:{
+   challenge:crypto.getRandomValues(new Uint8Array(32)),
+   rp:{name:"Akshaaram"},
+   user:{
+    id:new TextEncoder().encode(st.em||"akshaaram-user"),
+    name:st.em||"user",
+    displayName:st.name||"Akshaaram user"
+   },
+   pubKeyCredParams:[{type:"public-key",alg:-7},{type:"public-key",alg:-257}],
+   authenticatorSelection:{authenticatorAttachment:"platform",userVerification:"required",residentKey:"preferred"},
+   timeout:60000
+  }
+ });
  return b64(c.rawId);
 }
 async function useFP(id){
- await navigator.credentials.get({publicKey:{challenge:crypto.getRandomValues(new Uint8Array(32)),allowCredentials:[{type:"public-key",id:unb64(id)}],userVerification:"required",timeout:60000}});
+ await navigator.credentials.get({
+  publicKey:{
+   challenge:crypto.getRandomValues(new Uint8Array(32)),
+   allowCredentials:[{type:"public-key",id:unb64(id)}],
+   userVerification:"required",
+   timeout:60000
+  }
+ });
 }
+async function enableFPFromProfile(){
+ var er=$("er2");if(er)er.textContent="Opening biometric prompt…";
+ try{
+  st.fp=await enrollFP();
+  keep();
+  st.toast="✔ Fingerprint enabled";
+  draw();
+ }catch(e){
+  if(er)er.textContent=e.message||"Fingerprint setup cancelled or unavailable.";
+ }
+}
+function removeFP(){
+ st.fp="";
+ keep();
+ st.toast="Fingerprint disabled";
+ draw();
+}
+
 function vWelcome(){
  return'<div class="card" style="text-align:center;padding:28px 16px"><div style="font-size:42px">🕉️</div><h2 style="margin:8px 0 4px;color:var(--ac)">Akshaaram</h2><div style="font-weight:600">Jay Swaminarayan</div><div class="m" style="margin:4px 0 18px">Welcome to Akshardham Electrical Map</div><button class="p" onclick="go(\'login\')">Login / Register</button>'+(window.dp?'<button onclick="inst()">Install app</button>':'')
  +'<div class="er" style="margin-top:10px">'+(SB_URL.indexOf("http")?"Server setup pending: add the Project URL and key.":"")+(SOK?"":" This browser cannot remember you. Open in Chrome normal tab.")+'</div></div>';
@@ -352,7 +403,7 @@ function bindPinBoxes(id,autoSubmit){
  var box=$(id);if(!box)return;
  var inputs=[].slice.call(box.querySelectorAll(".d"));
  if(!inputs.length)return;
- if(autoSubmit)inputs[0].focus();
+ if(autoSubmit&&!load().fp)inputs[0].focus();
  inputs.forEach(function(inp,idx){
   inp.addEventListener("input",function(){
    var v=inp.value.replace(/\D/g,"");
@@ -431,12 +482,18 @@ function vSetup(){
  return'<div class="card"><div class="ok" style="margin-bottom:6px">✔ Registered & saved to sheet</div><h3 style="margin:0 0 6px">Set 4-Digit PIN</h3><div class="m">Next time you open the app, use this 4-digit PIN or Fingerprint directly.</div>'
  +'<label style="margin-top:8px">Create 4-digit PIN</label>'+pinBoxesHtml("setupPin1")
  +'<label style="margin-top:6px">Confirm 4-digit PIN</label>'+pinBoxesHtml("setupPin2")
- +'<button id="fb" onclick="addFP()">'+(st.fp?"✔ Fingerprint enabled":"Enable fingerprint (optional)")+'</button>'
+ +'<button id="fb" class="fp-btn'+(st.fp?' on':'')+'" onclick="addFP()">'+(st.fp?"✔ Fingerprint enabled":"👆 Enable fingerprint (recommended)")+'</button>'
  +'<div class="er" id="er"></div><button class="p" onclick="saveSetup()">Save PIN & Open App</button></div>';
 }
 async function addFP(){
- try{st.fp=await enrollFP();$("fb").textContent="✔ Fingerprint enabled";$("er").textContent=""}
- catch(e){$("er").textContent="Fingerprint unavailable or cancelled. PIN will still work."}
+ var fb=$("fb"),er=$("er");
+ if(er)er.textContent="";
+ try{
+  st.fp=await enrollFP();
+  if(fb){fb.textContent="✔ Fingerprint enabled";fb.classList.add("on")}
+ }catch(e){
+  if(er)er.textContent=e.message||"Fingerprint unavailable or cancelled. PIN will still work.";
+ }
 }
 async function saveSetup(){
  var a=readPinBoxes("setupPin1"),b=readPinBoxes("setupPin2");
@@ -459,9 +516,9 @@ async function saveSetup(){
 var autoFpTried=false;
 function vUnlock(){
  var p=load();
- if(p&&p.fp&&!autoFpTried){autoFpTried=true;setTimeout(function(){if(st.v==="unlock")fpIn(true)},250)}
+ if(p&&p.fp&&!autoFpTried){autoFpTried=true;setTimeout(function(){if(st.v==="unlock")fpIn(true)},300)}
  return'<div class="card"><h2 style="margin:0 0 4px;color:var(--ac)">Akshaaram</h2><div class="m">'+esc(p.name)+' · '+p.role+(p.dept?" · "+p.dept:"")+'</div>'
- +(p.fp?'<button class="p" style="margin-top:14px" onclick="fpIn(false)">Unlock with fingerprint</button><div class="m" style="text-align:center;margin:10px 0 4px">or enter 4-digit PIN</div>':'')
+ +(p.fp?'<button class="p fp-btn" style="margin-top:14px" onclick="fpIn(false)">👆 Unlock with fingerprint</button><div class="m" style="text-align:center;margin:10px 0 4px">or enter 4-digit PIN</div>':'')
  +'<label style="margin-top:'+(p.fp?'4px':'10px')+'">4-Digit PIN</label>'+pinBoxesHtml("unlockPin")
  +'<div class="er" id="er"></div>'
  +'<button class="'+(p.fp?'':'p')+'" onclick="pinIn()">Unlock with PIN</button>'
@@ -490,7 +547,10 @@ async function fpIn(silent){
  var p=load(),er=$("er");
  if(!p||!p.fp)return;
  try{await useFP(p.fp);await resume()}
- catch(e){if(er&&!silent)er.textContent="Fingerprint cancelled or failed. Enter PIN below."}
+ catch(e){
+  if(er&&!silent)er.textContent="Fingerprint cancelled or failed. Enter PIN below.";
+  var first=document.querySelector("#unlockPin .d");if(first&&!silent)first.focus();
+ }
 }
 async function pinIn(){
  var p=load(),v=readPinBoxes("unlockPin");
