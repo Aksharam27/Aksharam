@@ -120,14 +120,6 @@ var D=["Electrical","HR","Water","Pipeline","Kitchen"];
 var IC={Electrical:"⚡",HR:"👥",Water:"💧",Pipeline:"🛠️",Kitchen:"🍳"};
 var S=["Mahamandir","Sabha Mandap","Yatri Niwas","Staff Quarters","Exhibition Domes","Sant Ashram"];
 var PF={"Mahamandir":"MM","Sabha Mandap":"SM","Yatri Niwas":"YN","Staff Quarters":"SQ","Exhibition Domes":"ED","Sant Ashram":"SA"};
-var LOC={
- "Mahamandir":{txt:"Main Mandir Complex",url:"https://maps.google.com/?q=Mahamandir+Akshardham"},
- "Sabha Mandap":{txt:"Sabha Hall Wing",url:"https://maps.google.com/?q=Sabha+Mandap+Akshardham"},
- "Yatri Niwas":{txt:"Guest Accommodation Block",url:"https://maps.google.com/?q=Yatri+Niwas+Akshardham"},
- "Staff Quarters":{txt:"Residential Wing",url:"https://maps.google.com/?q=Staff+Quarters+Akshardham"},
- "Exhibition Domes":{txt:"Exhibition Area",url:"https://maps.google.com/?q=Exhibition+Domes+Akshardham"},
- "Sant Ashram":{txt:"Sant Niwas Wing",url:"https://maps.google.com/?q=Sant+Ashram+Akshardham"}
-};
 var SHAFT_DESC={
  1:"Near North Entry Gate",
  2:"Corner Corridor Side",
@@ -138,10 +130,6 @@ var SHAFT_DESC={
  7:"Near Sound / Control Room",
  8:"South Exit Corner"
 };
-function openMap(q){
- var url=(LOC[q]&&LOC[q].url)||("https://maps.google.com/?q="+encodeURIComponent(q+" Akshardham"));
- window.open(url,"_blank","noopener");
-}
 var O={
 Water:[["WV-01","Main valve","North Gate","Open"],["WP-01","Pump 1","Pump house","Running"],["WP-02","Pump 2","Pump house","Standby"],["WT-01","Overhead tank","Tower","Full"]],
 Pipeline:[["PL-01","Main line A","North Gate","Normal"],["PL-02","Main line B","Sabha Mandap","Normal"],["PL-03","Branch line","Yatri Niwas","Under repair"],["PL-04","Fire line","Mahamandir","Normal"]],
@@ -754,7 +742,6 @@ function vSec(){
  else if(!st.sh){t="Select shaft";for(i=1;i<=8;i++)x+=tl("Shaft "+i,"pick('sh',"+i+")")}
  else{t="Select MCB";for(i=1;i<=(sm?20:10);i++)x+=tl("MCB "+i,"showR('"+mk(st.p,st.f,st.sh,i)+"')")}
  return bar(st.sec,"go('elec')")
- +'<button style="margin:-6px 0 12px;border-color:var(--ac);color:var(--ac);font-weight:600" onclick="openMap(\''+st.sec+'\')">📍 Open '+st.sec+' on Google Maps</button>'
  +'<div class="card"><label>Enter the code<input id="q" oninput="sug()" autocomplete="off" placeholder="'+(sm?"SM-L-1-3-7":PF[st.sec]+"-S1-3-7")+'"></label><div class="sg" id="sg"></div></div><div id="res"></div>'
  +'<div class="m">'+st.sec+(st.p?" › "+st.p:"")+(st.f?" › Floor "+st.f:"")+(st.sh?" › Shaft "+st.sh:"")+'</div>'
  +'<div class="m" style="margin-top:6px">'+t+'</div><div class="g">'+x+'</div>'
@@ -777,9 +764,7 @@ function showR(c){
  +row("Section",st.sec)+row("Panel",a[1])+(st.sec=="Sabha Mandap"?row("Floor",a[2]):"")
  +row("Shaft",a[a.length-2])+row("MCB",a[a.length-1])+row("Amps",[6,10,16,32][n%4]+" A")
  +row("Connected to",L[n%5])+row("Status","Operational")
- +row("Location",(LOC[st.sec]&&LOC[st.sec].txt)||st.sec)
  +floorMap(st.sec,a[1],st.sec=="Sabha Mandap"?a[2]:"",a[a.length-2])
- +'<button class="p" style="margin-top:8px;height:36px;font-size:14px" onclick="openMap(\''+st.sec+'\')">📍 Open in Google Maps</button>'
  +'<div class="m" style="margin-top:6px">Sample data only</div></div>';
 }
 function vOth(){
@@ -789,7 +774,7 @@ function vOth(){
 function oth(){
  var q=($("q").value||"").toLowerCase();
  $("ol").innerHTML=(O[st.dept]||[]).filter(function(r){return!q||r[0].toLowerCase().indexOf(q)>-1||r[1].toLowerCase().indexOf(q)>-1})
- .map(function(r){return'<div class="card res"><b>'+r[0]+' · '+r[1]+'</b><div class="m">'+r[2]+'</div><div class="ok">'+r[3]+'</div><button style="margin-top:8px;height:34px;font-size:13px" onclick="openMap(\''+r[2]+'\')">📍 Open '+r[2]+' on Map</button></div>'}).join("");
+ .map(function(r){return'<div class="card res"><b>'+r[0]+' · '+r[1]+'</b><div class="m">'+r[2]+'</div><div class="ok">'+r[3]+'</div></div>'}).join("");
 }
 function vTeam(){
  var t=st.toast;st.toast="";
