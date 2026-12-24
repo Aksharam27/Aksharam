@@ -50,6 +50,7 @@ button:disabled{opacity:.55}
 .rules span.pass{color:var(--ok);font-weight:600}
 .fp-btn{display:flex;align-items:center;justify-content:center;gap:8px}
 .fp-btn.on{border-color:var(--ok);color:var(--ok);font-weight:600}
+.fp-hero{width:76px;height:76px;border-radius:50%;margin:14px auto 10px;background:color-mix(in srgb,var(--ac) 14%,transparent);border:2px solid var(--ac);display:flex;align-items:center;justify-content:center;font-size:36px;cursor:pointer}
 @keyframes fi{from{opacity:.3;transform:translateY(4px)}to{opacity:1;transform:none}}
 @keyframes zi{from{opacity:.3;transform:scale(.97)}to{opacity:1;transform:none}}
 #app>*{animation:fi .18s ease backwards}
@@ -77,7 +78,7 @@ var SB_KEY="sb_publishable_lf8hRyvO3IQJnNm5mDB8XA_LFCNsFdD";
 var SHEET_WEBHOOK="https://script.google.com/macros/s/AKfycbzLY05qN9QkNcLqesXKhdA6oDqnkMY-i_CawhkWaRX84DAuc3GA_FWrbz60jJqqTAQo/exec";
 
 var SOK=(function(){try{localStorage.setItem("akt","1");localStorage.removeItem("akt");return true}catch(e){return false}})();
-function init(){return{v:"welcome",role:"",dept:"",sec:"",p:"",f:"",sh:"",fp:"",em:"",name:"",mobile:"",pw:"",code:"",rt:"",at:"",edit:"",ask:null,team:["Ravi Patel","Mehul Shah","Kiran Joshi","Amit Desai"],toast:"",otpLeft:0,showPw:false}}
+function init(){return{v:"welcome",role:"",dept:"",sec:"",p:"",f:"",sh:"",fp:"",em:"",name:"",mobile:"",pw:"",code:"",rt:"",at:"",edit:"",ask:null,team:["Ravi Patel","Mehul Shah","Kiran Joshi","Amit Desai"],toast:"",otpLeft:0,showPw:false,fpFails:0,showPinFallback:false}}
 var st=init();
 var otpTimer=null;
 function $(i){return document.getElementById(i)}
@@ -175,7 +176,7 @@ function addPhoto(f){
  im.src=url;
 }
 function load(){try{return JSON.parse(localStorage.getItem("akm"))}catch(e){return null}}
-function out(){clearInterval(otpTimer);st=init();st.v=load()?"unlock":"welcome";draw()}
+function out(){clearInterval(otpTimer);autoFpTried=false;st=init();st.v=load()?"unlock":"welcome";draw()}
 function enter(){if(st.role=="Main Committee")go("home");else go(st.dept=="Electrical"?"elec":"oth")}
 function bk(){go(st.dept=="Electrical"?"elec":"oth")}
 function pick(k,v){st[k]=v;draw()}
@@ -194,7 +195,7 @@ function draw(){
  $("app").innerHTML=h+'<p class="m" style="text-align:center;margin:auto 0 0;padding-top:12px">Develop by TMD</p>';
  if(v=="oth")oth();
  if(v=="otp")bindOtp();
- if(v=="unlock")bindPinBoxes("unlockPin",true);
+ if(v=="unlock"&&$("unlockPin"))bindPinBoxes("unlockPin",true);
  if(v=="setup"){bindPinBoxes("setupPin1",false);bindPinBoxes("setupPin2",false)}
  if(v=="login")checkPwRules();
  sync();
@@ -403,7 +404,7 @@ function bindPinBoxes(id,autoSubmit){
  var box=$(id);if(!box)return;
  var inputs=[].slice.call(box.querySelectorAll(".d"));
  if(!inputs.length)return;
- if(autoSubmit&&!load().fp)inputs[0].focus();
+ if(autoSubmit)inputs[0].focus();
  inputs.forEach(function(inp,idx){
   inp.addEventListener("input",function(){
    var v=inp.value.replace(/\D/g,"");
@@ -512,23 +513,42 @@ async function saveSetup(){
  greet();
 }
 
-/* 5. UNLOCK */
+/* 5. UNLOCK (FINGERPRINT FIRST -> 3 TRIES -> AUTO PIN FALLBACK) */
 var autoFpTried=false;
 function vUnlock(){
  var p=load();
- if(p&&p.fp&&!autoFpTried){autoFpTried=true;setTimeout(function(){if(st.v==="unlock")fpIn(true)},300)}
+ var useFpFirst=p&&p.fp&&!st.showPinFallback;
+ if(useFpFirst&&!autoFpTried){
+  autoFpTried=true;
+  setTimeout(function(){if(st.v==="unlock"&&!st.showPinFallback)fpIn()},250);
+ }
+ var erMsg=st.toast||"";st.toast="";
+
+ if(useFpFirst){
+  var left=3-st.fpFails;
+  return'<div class="card" style="text-align:center"><h2 style="margin:0 0 4px;color:var(--ac)">Akshaaram</h2><div class="m">'+esc(p.name)+' · '+p.role+(p.dept?" · "+p.dept:"")+'</div>'
+  +'<div class="fp-hero" onclick="fpIn()" title="Tap to unlock">👆</div>'
+  +'<div class="m" style="margin-bottom:8px">Tap to unlock with fingerprint ('+left+' '+(left===1?'try':'tries')+' left)</div>'
+  +'<div class="er" id="er">'+esc(erMsg)+'</div>'
+  +'<button class="p fp-btn" onclick="fpIn()">Try Fingerprint Again</button>'
+  +'<button onclick="st.showPinFallback=true;draw()">Use 4-digit PIN instead</button>'
+  +'<button onclick="forget()">New Login / Forgot PIN</button></div>';
+ }
+
  return'<div class="card"><h2 style="margin:0 0 4px;color:var(--ac)">Akshaaram</h2><div class="m">'+esc(p.name)+' · '+p.role+(p.dept?" · "+p.dept:"")+'</div>'
- +(p.fp?'<button class="p fp-btn" style="margin-top:14px" onclick="fpIn(false)">👆 Unlock with fingerprint</button><div class="m" style="text-align:center;margin:10px 0 4px">or enter 4-digit PIN</div>':'')
- +'<label style="margin-top:'+(p.fp?'4px':'10px')+'">4-Digit PIN</label>'+pinBoxesHtml("unlockPin")
+ +(erMsg?'<div class="er" style="margin-top:8px">'+esc(erMsg)+'</div>':'')
+ +'<label style="margin-top:10px">4-Digit PIN</label>'+pinBoxesHtml("unlockPin")
  +'<div class="er" id="er"></div>'
- +'<button class="'+(p.fp?'':'p')+'" onclick="pinIn()">Unlock with PIN</button>'
+ +'<button class="p" onclick="pinIn()">Unlock with PIN</button>'
+ +(p.fp&&st.fpFails<3?'<button class="fp-btn" onclick="st.showPinFallback=false;draw()">👆 Try Fingerprint</button>':'')
  +'<button onclick="forget()">New Login / Forgot PIN</button></div>';
 }
 async function resume(){
  var p=load();
  p.tries=0;localStorage.setItem("akm",JSON.stringify(p));
+ st.fpFails=0;st.showPinFallback=false;autoFpTried=false;
  ["role","dept","name","mobile","em","rt","fp"].forEach(function(k){st[k]=p[k]||""});
- $("er").textContent="Checking…";
+ if($("er"))$("er").textContent="Checking…";
  try{
   await session();
   var u=await myRow();
@@ -543,13 +563,21 @@ var ht;
 function greet(){go("hello");clearTimeout(ht);ht=setTimeout(cont,1800)}
 function cont(){clearTimeout(ht);if(st.v=="hello")enter()}
 function vHello(){return'<div class="card pop" style="text-align:center;padding:32px 16px">'+avatar()+'<div class="m">Jay Swaminarayan</div><h2 style="color:var(--ac)">Welcome, '+esc(st.name)+'</h2><button class="p" onclick="cont()">Continue</button></div>'}
-async function fpIn(silent){
- var p=load(),er=$("er");
+async function fpIn(){
+ var p=load();
  if(!p||!p.fp)return;
- try{await useFP(p.fp);await resume()}
- catch(e){
-  if(er&&!silent)er.textContent="Fingerprint cancelled or failed. Enter PIN below.";
-  var first=document.querySelector("#unlockPin .d");if(first&&!silent)first.focus();
+ try{
+  await useFP(p.fp);
+  await resume();
+ }catch(e){
+  st.fpFails++;
+  if(st.fpFails>=3){
+   st.showPinFallback=true;
+   st.toast="Fingerprint failed 3 times. Please enter your 4-digit PIN.";
+  }else{
+   st.toast="Fingerprint not matched. "+(3-st.fpFails)+" "+(3-st.fpFails===1?"try":"tries")+" left.";
+  }
+  draw();
  }
 }
 async function pinIn(){
