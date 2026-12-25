@@ -398,15 +398,81 @@ function togglePw(){
 }
 function vLogin(){
  var t=st.toast;st.toast="";
+ var showRole=st.needRole===true;
  return'<div class="card"><h3 style="margin:0 0 8px">Staff Registration / Login</h3>'+(t?'<div class="er">'+t+'</div>':'')
  +'<label>Full Name<input id="nm" maxlength="60" placeholder="તમારું પૂરું નામ લખો" value="'+esc(st.name)+'"></label>'
  +'<label>Mobile Number<input id="mb" inputmode="numeric" maxlength="10" placeholder="10 આંકડાનો મોબાઈલ નંબર" value="'+esc(st.mobile)+'"></label>'
- +'<label>Email Address<input id="e" type="email" autocomplete="email" placeholder="example@gmail.com" value="'+esc(st.em)+'"></label>'
- +'<label>Role (તમારું પદ)<select id="rl"><option value="Worker">Worker</option><option value="Department Head">Department Head</option></select></label>'
- +'<label>Department<select id="dp">'+D.map(function(d){return'<option>'+d+'</option>'}).join("")+'</select></label>'
+ +'<label>Email Address<input id="e" type="email" autocomplete="email" placeholder="example@gmail.com" value="'+esc(st.em)+'" oninput="if(st.needRole){st.needRole=false;draw()}"></label>'
+ +(showRole?
+   '<div id="roleBox" style="margin-top:4px;padding:10px;border:1px solid var(--bd);border-radius:10px;background:var(--bg)">'
+   +'<div class="m" style="margin-bottom:6px;color:var(--ac);font-weight:600">નવા સભ્ય તરીકે તમારી વિગત પસંદ કરો:</div>'
+   +'<label>Role (તમારું પદ)<select id="rl"><option value="Worker">Worker</option><option value="Department Head">Department Head</option></select></label>'
+   +'<label>Department<select id="dp">'+D.map(function(d){return'<option>'+d+'</option>'}).join("")+'</select></label>'
+   +'</div>'
+ :'')
  +'<div class="er" id="er"></div>'
- +'<button class="p" id="sb" onclick="submitAccessRequest()">Verify & Send Request</button>'
- +'<button onclick="go(\'welcome\')">← Back</button></div>';
+ +'<button class="p" id="sb" onclick="submitAccessRequest()">'+(showRole?'Send Approval Request':'Verify & Continue')+'</button>'
+ +'<button onclick="st.needRole=false;go(\'welcome\')">← Back</button></div>';
+}
+
+async function submitAccessRequest() {
+  var er = $("er"), sb = $("sb");
+  var nm = $("nm").value.trim(), mb = $("mb").value.trim(), em = $("e").value.trim().toLowerCase();
+
+  if (nm.length < 2) return er.textContent = "પૂરું નામ લખો";
+  if (!/^[6-9]\d{9}$/.test(mb)) return er.textContent = "સાચો 10 આંકડાનો મોબાઈલ નંબર લખો";
+  if (!/^[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}$/.test(em)) return er.textContent = "સાચું ઈમેલ એડ્રેસ લખો";
+
+  st.name = nm; st.mobile = mb; st.em = em;
+  sb.disabled = true;
+
+  try {
+    // 1. જો હજી Role બોક્સ ના ખુલ્યું હોય, તો પહેલા ચેક કરો કે Main Committee છે કે નહીં
+    if (!st.needRole) {
+      er.textContent = "ઈમેલ ચેક થઈ રહ્યું છે...";
+      var isMC = await api("/rest/v1/rpc/is_main_committee", { p_email: em });
+
+      if (isMC === true) {
+        // ✅ Main Committee મેચ થયું -> સીધો OTP મોકલો!
+        st.role = "Main Committee"; st.dept = ""; st.code = "EMAIL-OTP";
+        er.textContent = "મેઈન કમિટી વેરિફાઈડ! OTP મોકલાઈ રહ્યો છે...";
+        await api("/auth/v1/otp", { email: em, create_user: true });
+        go("otp");
+        startOtpTimer(60);
+        return;
+      } else {
+        // ❌ મેચ ના થયું -> નીચે Role અને Department નું બોક્સ ખોલો
+        st.needRole = true;
+        draw();
+        $("er").textContent = "આ ઈમેલ મેઈન કમિટીમાં નથી. કૃપા કરીને Role અને Department પસંદ કરી રિક્વેસ્ટ મોકલો.";
+        return;
+      }
+    }
+
+    // 2. હવે જો Role અને Department પસંદ કરીને ક્લિક કર્યું હોય -> રિક્વેસ્ટ મોકલો
+    var rl = $("rl").value, dp = $("dp").value;
+    er.textContent = "રિક્વેસ્ટ મોકલાઈ રહી છે...";
+
+    var reqId = await api("/rest/v1/rpc/submit_access_request", {
+      p_name: nm, p_mobile: mb, p_email: em, p_role: rl, p_dept: dp
+    });
+    st.reqId = reqId; st.role = rl; st.dept = dp; st.needRole = false;
+
+    fetch(SHEET_WEBHOOK, {
+      method: "POST", mode: "no-cors", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        secret: SHEET_SECRET, action: "request_access",
+        req_id: reqId, name: nm, mobile: mb, email: em, role: rl, dept: dp
+      })
+    }).catch(function(){});
+
+    go("waiting");
+    startApprovalPolling(reqId);
+  } catch (e) {
+    er.textContent = e.message;
+  } finally {
+    if ($("sb")) $("sb").disabled = false;
+  }
 }
 function startOtpTimer(sec){
  clearInterval(otpTimer);st.otpLeft=sec;
