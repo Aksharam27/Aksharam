@@ -64,10 +64,6 @@ button:active{transform:scale(.97);opacity:.9}
 .otp input{text-align:center;padding:0;font-size:22px;font-weight:700;letter-spacing:1px;height:50px}
 .pin-mask{-webkit-text-security:disc;text-security:disc}
 .pill{display:inline-block;padding:3px 9px;border-radius:999px;background:color-mix(in srgb,var(--ac) 16%,transparent);color:var(--ac);font-size:12px;font-weight:600;margin-bottom:8px}
-.pw-row{position:relative}
-.pw-row button{position:absolute;right:6px;top:7px;width:auto;height:32px;margin:0;padding:0 8px;font-size:12px;border:0;background:transparent;color:var(--mut)}
-.rules{font-size:12px;color:var(--mut);margin:-2px 0 8px;line-height:1.45}
-.rules span.pass{color:var(--ok);font-weight:600}
 .fp-btn{display:flex;align-items:center;justify-content:center;gap:8px}
 .fp-btn.on{border-color:var(--ok);color:var(--ok);font-weight:600}
 .fp-hero{width:78px;height:78px;border-radius:50%;margin:16px auto 12px;background:color-mix(in srgb,var(--ac) 14%,transparent);border:2px solid var(--ac);display:flex;align-items:center;justify-content:center;font-size:36px;cursor:pointer;animation:pulseRing 2s ease-in-out infinite}
@@ -98,6 +94,7 @@ button:active{transform:scale(.97);opacity:.9}
 @keyframes helloZoom{from{opacity:0;transform:scale(.88)}to{opacity:1;transform:none}}
 @keyframes pulseRing{0%,100%{box-shadow:0 0 0 0 color-mix(in srgb,var(--ac) 35%,transparent)}50%{box-shadow:0 0 0 12px transparent}}
 @keyframes shake{0%,100%{transform:translateX(0)}20%{transform:translateX(-6px)}40%{transform:translateX(6px)}60%{transform:translateX(-4px)}80%{transform:translateX(4px)}}
+
 /* Waiting for Approval Animation */
 .wait-box { text-align: center; padding: 30px 16px; }
 .pulse-ring {
@@ -120,7 +117,7 @@ button:active{transform:scale(.97);opacity:.9}
   60% { content: ".."; }
   80%, 100% { content: "..."; }
 }
- @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style></head>
 <body><div id="app"></div>
 <script>
@@ -146,14 +143,14 @@ var SHEET_WEBHOOK="https://script.google.com/macros/s/AKfycbzLY05qN9QkNcLqesXKhd
 var SHEET_SECRET="AKSH-SEC-2026";
 
 var SOK=(function(){try{localStorage.setItem("akt","1");localStorage.removeItem("akt");return true}catch(e){return false}})();
-function init(){return{v:"welcome",role:"",dept:"",sec:"",p:"",f:"",sh:"",fp:"",em:"",name:"",mobile:"",pw:"",code:"",rt:"",at:"",edit:"",ask:null,team:["Ravi Patel","Mehul Shah","Kiran Joshi","Amit Desai"],toast:"",otpLeft:0,showPw:false,fpFails:0,showPinFallback:false}}
-var st=init(),otpTimer=null;
+function init(){return{v:"welcome",role:"",dept:"",sec:"",p:"",f:"",sh:"",fp:"",em:"",name:"",mobile:"",code:"",rt:"",at:"",edit:"",ask:null,team:["Ravi Patel","Mehul Shah","Kiran Joshi","Amit Desai"],toast:"",otpLeft:0,fpFails:0,showPinFallback:false,needRole:false,reqId:""}}
+var st=init(),otpTimer=null,pollTimer=null;
 function $(i){return document.getElementById(i)}
 function go(v,o){Object.assign(st,o||{});st.v=v;draw()}
 function up(s){
  var v=s.v,to=function(o){return Object.assign({},s,o)},dv=s.dept=="Electrical"?"elec":"oth";
  if(v=="login")return to({v:"welcome"});
- if(v=="otp"||v=="setup")return to({v:"login"});
+ if(v=="otp"||v=="setup"||v=="waiting")return to({v:"login"});
  if(v=="invite")return to({v:s.role=="Main Committee"?"home":dv});
  if(v=="me")return s.edit?to({edit:""}):to({v:s.from});
  if(v=="team")return s.ask?to({ask:null}):to({v:dv});
@@ -244,7 +241,7 @@ function addPhoto(f){
 }
 function load(){try{return JSON.parse(localStorage.getItem("akm"))}catch(e){return null}}
 function out(){
- clearInterval(otpTimer);clearTimeout(ht);autoFpTried=false;
+ clearInterval(otpTimer);clearInterval(pollTimer);clearTimeout(ht);autoFpTried=false;
  try{sessionStorage.removeItem("ak_unlocked");sessionStorage.removeItem("ak_state")}catch(e){}
  st=init();st.v=load()?"unlock":"welcome";draw();
 }
@@ -269,10 +266,9 @@ function draw(){
  if(v=="otp")bindOtp();
  if(v=="unlock"&&$("unlockPin"))bindPinBoxes("unlockPin",true);
  if(v=="setup"){bindPinBoxes("setupPin1",false);bindPinBoxes("setupPin2",false)}
- if(v=="login")checkPwRules();
- try{if(sessionStorage.getItem("ak_unlocked")==="1"&&!/^(welcome|login|otp|setup|unlock|hello)$/.test(st.v)){sessionStorage.setItem("ak_state",JSON.stringify({v:st.v,dept:st.dept,sec:st.sec,p:st.p,f:st.f,sh:st.sh,from:st.from,edit:st.edit}))}}catch(e){}
+ try{if(sessionStorage.getItem("ak_unlocked")==="1"&&!/^(welcome|login|otp|setup|unlock|hello|waiting)$/.test(st.v)){sessionStorage.setItem("ak_state",JSON.stringify({v:st.v,dept:st.dept,sec:st.sec,p:st.p,f:st.f,sh:st.sh,from:st.from,edit:st.edit}))}}catch(e){}
  sync();
- var c=$("app").firstElementChild;if(c&&/^(login|otp|setup|hello|invite)$/.test(v))c.style.margin="auto 0";
+ var c=$("app").firstElementChild;if(c&&/^(login|otp|setup|hello|invite|waiting)$/.test(v))c.style.margin="auto 0";
 }
 window.addEventListener("beforeinstallprompt",function(e){e.preventDefault();window.dp=e;if(st.v=="welcome")draw()});
 function inst(){if(window.dp){window.dp.prompt();window.dp=null;draw()}}
@@ -374,29 +370,6 @@ async function sendInvite(){
  }
 }
 
-/* LOGIN / REGISTRATION (CODE ON TOP + EMAIL & PASSWORD VERIFY FIRST) */
-var PW_R=[
- ["8–15 chars",function(v){return v.length>=8&&v.length<=15}],
- ["A–Z",function(v){return/[A-Z]/.test(v)}],
- ["a–z",function(v){return/[a-z]/.test(v)}],
- ["0–9",function(v){return/\d/.test(v)}],
- ["Special (@#$)",function(v){return/[^A-Za-z0-9]/.test(v)}]
-];
-function checkPwRules(){
- var el=$("pw"),box=$("pwr");
- if(!el||!box)return;
- var v=el.value||"";
- box.innerHTML=PW_R.map(function(r){return'<span class="'+(r[1](v)?'pass':'')+'">'+(r[1](v)?'✔ ':'• ')+r[0]+'</span>'}).join("   ");
-}
-function togglePw(){
- st.code=$("cd")?$("cd").value:st.code;
- st.name=$("nm")?$("nm").value:st.name;
- st.mobile=$("mb")?$("mb").value:st.mobile;
- st.em=$("e")?$("e").value:st.em;
- st.pw=$("pw")?$("pw").value:st.pw;
- st.showPw=!st.showPw;draw();
-}
-
 /* SMART LOGIN: MAIN COMMITTEE -> DIRECT OTP | OTHERS -> SHOW ROLE & DEPT */
 function vLogin(){
  var t=st.toast;st.toast="";
@@ -429,20 +402,17 @@ async function submitAccessRequest(){
  sb.disabled=true;
 
  try{
-  // Step 1: Pela check karo ke aa email Main Committee che ke nahi
   if(!st.needRole){
    er.textContent="ઈમેલ ચેક થઈ રહ્યું છે...";
    var isMC=false;
    try{
     isMC=await api("/rest/v1/rpc/is_main_committee",{p_email:em});
    }catch(err){
-    // Jo SQL function error aave to direct error batavo, waiting screen par na jao
     er.textContent="Error checking email: "+(err.message||"Check Supabase SQL");
     return;
    }
 
    if(isMC===true){
-    // ✅ Main Committee MATCH -> Seedho 6-Digit OTP!
     st.role="Main Committee";st.dept="";st.code="EMAIL-OTP";
     er.textContent="મેઈન કમિટી વેરિફાઈડ! OTP મોકલાઈ રહ્યો છે...";
     await api("/auth/v1/otp",{email:em,create_user:true});
@@ -450,7 +420,6 @@ async function submitAccessRequest(){
     startOtpTimer(60);
     return;
    }else{
-    // ❌ MATCH NA THAYU -> Role & Department box kholo
     st.needRole=true;
     draw();
     $("er").textContent="આ ઈમેલ મેઈન કમિટીમાં નથી. Role અને Department પસંદ કરી Send Approval Request દબાવો.";
@@ -458,7 +427,6 @@ async function submitAccessRequest(){
    }
   }
 
-  // Step 2: Nava Head/Worker mate Approval Request moklo
   var rl=$("rl").value,dp=$("dp").value;
   er.textContent="રિક્વેસ્ટ મોકલાઈ રહી છે...";
   var reqId=await api("/rest/v1/rpc/submit_access_request",{
@@ -482,65 +450,47 @@ async function submitAccessRequest(){
   if($("sb"))$("sb").disabled=false;
  }
 }
-async function submitAccessRequest() {
-  var er = $("er"), sb = $("sb");
-  var nm = $("nm").value.trim(), mb = $("mb").value.trim(), em = $("e").value.trim().toLowerCase();
 
-  if (nm.length < 2) return er.textContent = "પૂરું નામ લખો";
-  if (!/^[6-9]\d{9}$/.test(mb)) return er.textContent = "સાચો 10 આંકડાનો મોબાઈલ નંબર લખો";
-  if (!/^[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}$/.test(em)) return er.textContent = "સાચું ઈમેલ એડ્રેસ લખો";
-
-  st.name = nm; st.mobile = mb; st.em = em;
-  sb.disabled = true;
-
-  try {
-    // 1. જો હજી Role બોક્સ ના ખુલ્યું હોય, તો પહેલા ચેક કરો કે Main Committee છે કે નહીં
-    if (!st.needRole) {
-      er.textContent = "ઈમેલ ચેક થઈ રહ્યું છે...";
-      var isMC = await api("/rest/v1/rpc/is_main_committee", { p_email: em });
-
-      if (isMC === true) {
-        // ✅ Main Committee મેચ થયું -> સીધો OTP મોકલો!
-        st.role = "Main Committee"; st.dept = ""; st.code = "EMAIL-OTP";
-        er.textContent = "મેઈન કમિટી વેરિફાઈડ! OTP મોકલાઈ રહ્યો છે...";
-        await api("/auth/v1/otp", { email: em, create_user: true });
-        go("otp");
-        startOtpTimer(60);
-        return;
-      } else {
-        // ❌ મેચ ના થયું -> નીચે Role અને Department નું બોક્સ ખોલો
-        st.needRole = true;
-        draw();
-        $("er").textContent = "આ ઈમેલ મેઈન કમિટીમાં નથી. કૃપા કરીને Role અને Department પસંદ કરી રિક્વેસ્ટ મોકલો.";
-        return;
-      }
-    }
-
-    // 2. હવે જો Role અને Department પસંદ કરીને ક્લિક કર્યું હોય -> રિક્વેસ્ટ મોકલો
-    var rl = $("rl").value, dp = $("dp").value;
-    er.textContent = "રિક્વેસ્ટ મોકલાઈ રહી છે...";
-
-    var reqId = await api("/rest/v1/rpc/submit_access_request", {
-      p_name: nm, p_mobile: mb, p_email: em, p_role: rl, p_dept: dp
-    });
-    st.reqId = reqId; st.role = rl; st.dept = dp; st.needRole = false;
-
-    fetch(SHEET_WEBHOOK, {
-      method: "POST", mode: "no-cors", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        secret: SHEET_SECRET, action: "request_access",
-        req_id: reqId, name: nm, mobile: mb, email: em, role: rl, dept: dp
-      })
-    }).catch(function(){});
-
-    go("waiting");
-    startApprovalPolling(reqId);
-  } catch (e) {
-    er.textContent = e.message;
-  } finally {
-    if ($("sb")) $("sb").disabled = false;
-  }
+function vWaiting(){
+ return'<div class="card wait-box">'
+ +'<div class="pulse-ring">⏳</div>'
+ +'<h3 style="margin:0 0 8px;color:var(--ac)">રિક્વેસ્ટ મોકલાઈ ગઈ છે<span class="dots"></span></h3>'
+ +'<p class="m" style="line-height:1.6;font-size:14px;color:var(--tx)">'
+ +'તમારી રિક્વેસ્ટ <b>'+(st.role==="Department Head"?"મેઈન કમિટી":"ડિપાર્ટમેન્ટ હેડ")+'</b> પાસે ગઈ છે.<br>'
+ +'તેઓ અપ્રુવ કરે એટલે આગળની પ્રોસેસ આપમેળે શરૂ થશે.'
+ +'</p>'
+ +'<div class="m" style="margin-top:16px;font-size:12px">દર 5 સેકન્ડે સ્ટેટસ ચેક થઈ રહ્યું છે...</div>'
+ +'<button style="margin-top:18px" onclick="cancelWaiting()">← પાછા જાઓ</button>'
+ +'</div>';
 }
+
+function startApprovalPolling(reqId){
+ clearInterval(pollTimer);
+ pollTimer=setInterval(async function(){
+  try{
+   var res=await api("/rest/v1/rpc/check_request_status",{p_id:reqId});
+   if(res&&res[0]){
+    if(res[0].status==="approved"){
+     clearInterval(pollTimer);
+     st.code=res[0].invite_code||"APPROVED";
+     await api("/auth/v1/otp",{email:st.em,create_user:true});
+     go("otp");
+     startOtpTimer(60);
+    }else if(res[0].status==="rejected"){
+     clearInterval(pollTimer);
+     st.toast="તમારી રિક્વેસ્ટ રિજેક્ટ થઈ છે.";
+     go("login");
+    }
+   }
+  }catch(e){}
+ },5000);
+}
+
+function cancelWaiting(){
+ clearInterval(pollTimer);
+ go("login");
+}
+
 function startOtpTimer(sec){
  clearInterval(otpTimer);st.otpLeft=sec;
  var el=$("rt");if(el){el.disabled=true;el.textContent="Resend in "+st.otpLeft+"s"}
@@ -550,51 +500,7 @@ function startOtpTimer(sec){
   else{clearInterval(otpTimer);b.disabled=false;b.textContent="Resend OTP"}
  },1000);
 }
-async function sendCode(){
- var er=$("er"),sb=$("sb");
- var cd=($("cd")?$("cd").value:st.code).trim().toUpperCase();
- var nm=($("nm")?$("nm").value:st.name).trim();
- var mb=($("mb")?$("mb").value:st.mobile).trim();
- var em=($("e")?$("e").value:st.em).trim().toLowerCase();
- var pw=($("pw")?$("pw").value:st.pw);
 
- if(nm.length<2)return er.textContent="Enter your full name";
- if(!/^[6-9]\d{9}$/.test(mb))return er.textContent="Enter a valid 10-digit mobile number";
- if(!/^[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}$/.test(em))return er.textContent="Enter a valid email address";
- if(!pw)return er.textContent="Enter your password";
-
- if(sb)sb.disabled=true;
- er.textContent="Verifying email & password…";
- try{
-  var authRes=await api("/auth/v1/token?grant_type=password",{email:em,password:pw});
-  st.at=authRes.access_token;st.rt=authRes.refresh_token;
-
-  if(!cd){
-   var rows=await api("/rest/v1/staff?select=*&email=eq."+encodeURIComponent(em),null,st.at);
-   if(rows&&rows[0]&&rows[0].role==="Main Committee"){
-    st.role="Main Committee";st.dept="";st.code="EMAIL-PASSWORD";
-   }else{
-    return er.textContent="Enter your Special Code from email (only Main Committee can leave blank).";
-   }
-  }else{
-   var res=await api("/rest/v1/rpc/check_invite_code",{p_code:cd});
-   if(!res||!res.length)return er.textContent="Invalid or already used code.";
-   if(res[0].assigned_email&&res[0].assigned_email.toLowerCase()!==em){
-    return er.textContent="This code was issued for another email address.";
-   }
-   st.role=res[0].role;st.dept=res[0].dept||"";st.code=cd;
-  }
-
-  st.name=nm;st.mobile=mb;st.em=em;st.pw=pw;
-  er.textContent="Verified! Sending 6-digit OTP to email…";
-  await api("/auth/v1/otp",{email:em,create_user:false});
-  go("otp");startOtpTimer(60);
- }catch(e){
-  er.textContent=e.status===400?"Email or Password is wrong. Check and try again.":e.message;
- }finally{
-  if($("sb"))$("sb").disabled=false;
- }
-}
 function vOtp(){
  var boxes="";
  for(var i=0;i<6;i++)boxes+='<input class="d" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="'+(i===0?"one-time-code":"off")+'">';
@@ -603,8 +509,13 @@ function vOtp(){
  +'<div class="otp" id="otpBoxes">'+boxes+'</div>'
  +'<div class="er" id="er"></div>'
  +'<button class="p" id="vb" onclick="ver()">Verify & Save</button>'
- +'<button id="rt" onclick="sendCode()" disabled>Resend in 60s</button>'
+ +'<button id="rt" onclick="resendOtp()" disabled>Resend in 60s</button>'
  +'<button onclick="go(\'login\')">← Edit details</button></div>';
+}
+async function resendOtp(){
+ var er=$("er");er.textContent="Sending OTP…";
+ try{await api("/auth/v1/otp",{email:st.em,create_user:true});startOtpTimer(60);er.textContent="OTP resent!"}
+ catch(e){er.textContent=e.message}
 }
 function bindOtp(){
  var inputs=[].slice.call(document.querySelectorAll("#otpBoxes .d"));
@@ -670,13 +581,16 @@ async function ver(){
  try{
   var j=await api("/auth/v1/verify",{type:"email",email:st.em,token:c});
   clearInterval(otpTimer);st.at=j.access_token;st.rt=j.refresh_token;
-  if(st.code!=="EMAIL-PASSWORD"){
+  if(st.code==="EMAIL-OTP"){
+   var u=await myRow();
+   if(u)use(u);
+  }else{
    er.textContent="Saving your profile…";
    var rows=await api("/rest/v1/rpc/register_staff",{p_name:st.name,p_mobile:st.mobile,p_code:st.code},st.at);
    if(rows&&rows[0])use(rows[0]);
   }
   await saveToExcelSheet({secret:SHEET_SECRET,name:st.name,mobile:st.mobile,email:st.em,role:st.role,dept:st.dept||"All",code:st.code,savedAt:new Date().toISOString()});
-  st.pw="";go("setup");
+  go("setup");
  }catch(e){er.textContent=e.message}
  finally{if($("vb"))$("vb").disabled=false}
 }
@@ -834,87 +748,4 @@ function resetLockTimer(){
 }
 ["touchstart","click","keydown","scroll"].forEach(function(ev){document.addEventListener(ev,resetLockTimer,{passive:true})});
 resetLockTimer();
-var pollTimer = null;
-
-// ૧. રિક્વેસ્ટ સ્ક્રીન બતાવવાનું ફંક્શન
-function vWaiting() {
-  return '<div class="card wait-box">' +
-    '<div class="pulse-ring">⏳</div>' +
-    '<h3 style="margin:0 0 8px;color:var(--ac)">રિક્વેસ્ટ મોકલાઈ ગઈ છે<span class="dots"></span></h3>' +
-    '<p class="m" style="line-height:1.6;font-size:14px;color:var(--tx)">' +
-      'તમારી રિક્વેસ્ટ <b>' + (st.role === "Department Head" ? "મેઈન કમિટી" : "ડિપાર્ટમેન્ટ હેડ") + '</b> પાસે ગઈ છે.<br>' +
-      'તેઓ અપ્રુવ કરે એટલે આગળની પ્રોસેસ આપમેળે શરૂ થશે.' +
-    '</p>' +
-    '<div class="m" style="margin-top:16px;font-size:12px">દર 5 સેકન્ડે સ્ટેટસ ચેક થઈ રહ્યું છે...</div>' +
-    '<button style="margin-top:18px" onclick="cancelWaiting()">← પાછા જાઓ</button>' +
-  '</div>';
-}
-
-// ૨. રિક્વેસ્ટ સબમિટ કરીને 5-સેકન્ડનું ઓટો-ચેક શરૂ કરવું
-async function submitAccessRequest() {
-  var er = $("er"), sb = $("sb");
-  var nm = $("nm").value.trim(), mb = $("mb").value.trim(), em = $("e").value.trim().toLowerCase();
-  var rl = $("rl") ? $("rl").value : "Worker", dp = $("dp") ? $("dp").value : "Electrical";
-
-  if (nm.length < 2) return er.textContent = "પૂરું નામ લખો";
-  if (!/^[6-9]\d{9}$/.test(mb)) return er.textContent = "સાચો 10 આંકડાનો મોબાઈલ નંબર લખો";
-  if (!/^[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}$/.test(em)) return er.textContent = "સાચું ઈમેલ એડ્રેસ લખો";
-
-  sb.disabled = true;
-  er.textContent = "રિક્વેસ્ટ મોકલાઈ રહી છે...";
-
-  try {
-    // ૧. Supabase માં રિક્વેસ્ટ સેવ કરો
-    var reqId = await api("/rest/v1/rpc/submit_access_request", {
-      p_name: nm, p_mobile: mb, p_email: em, p_role: rl, p_dept: dp
-    });
-    st.reqId = reqId; st.name = nm; st.mobile = mb; st.em = em; st.role = rl; st.dept = dp;
-
-    // ૨. Google Apps Script દ્વારા હેડ / મેઈન કમિટીને ઈમેલ મોકલો
-    fetch(SHEET_WEBHOOK, {
-      method: "POST", mode: "no-cors", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        secret: SHEET_SECRET, action: "request_access",
-        req_id: reqId, name: nm, mobile: mb, email: em, role: rl, dept: dp
-      })
-    }).catch(function(){});
-
-    // ૩. એનિમેશન વાળી વેઈટિંગ સ્ક્રીન પર જાઓ અને 5-સેકન્ડનું પોલિંગ શરૂ કરો
-    go("waiting");
-    startApprovalPolling(reqId);
-  } catch (e) {
-    er.textContent = e.message;
-  } finally {
-    if ($("sb")) $("sb").disabled = false;
-  }
-}
-
-// ૩. દર 5 સેકન્ડે Supabase ચેક કરવું
-function startApprovalPolling(reqId) {
-  clearInterval(pollTimer);
-  pollTimer = setInterval(async function() {
-    try {
-      var res = await api("/rest/v1/rpc/check_request_status", { p_id: reqId });
-      if (res && res[0]) {
-        if (res[0].status === "approved") {
-          clearInterval(pollTimer);
-          st.code = res[0].invite_code || "APPROVED";
-          // અપ્રુવ થતાં જ આપમેળે OTP મોકલીને આગળની પ્રોસેસ પર લઈ જાઓ
-          await api("/auth/v1/otp", { email: st.em, create_user: true });
-          go("otp");
-          startOtpTimer(60);
-        } else if (res[0].status === "rejected") {
-          clearInterval(pollTimer);
-          st.toast = "તમારી રિક્વેસ્ટ રિજેક્ટ થઈ છે.";
-          go("login");
-        }
-      }
-    } catch (e) { /* ઈન્ટરનેટ ભૂલ હોય તો આગલા 5 સેકન્ડે ફરી ટ્રાય કરશે */ }
-  }, 5000); // 5000 ms = 5 સેકન્ડ
-}
-
-function cancelWaiting() {
-  clearInterval(pollTimer);
-  go("login");
-}
 </script></body></html>
