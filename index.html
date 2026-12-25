@@ -11,7 +11,7 @@
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
 <title>Akshaaram</title>
- <meta http-equiv="Content-Security-Policy" content="default-src 'self' 'unsafe-inline' data: blob: https://ouidqnrokwjywdbswbht.supabase.co https://script.google.com https://script.googleusercontent.com; img-src 'self' data: blob:; connect-src 'self' https://ouidqnrokwjywdbswbht.supabase.co https://script.google.com https://script.googleusercontent.com;">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self' 'unsafe-inline' data: blob: https://ouidqnrokwjywdbswbht.supabase.co https://script.google.com https://script.googleusercontent.com; img-src 'self' data: blob:; connect-src 'self' https://ouidqnrokwjywdbswbht.supabase.co https://script.google.com https://script.googleusercontent.com;">
 <style>
 :root{--bg:#FFF8EE;--card:rgba(255,255,255,.92);--tx:#3a2412;--mut:#7a6552;--bd:#e8d5bb;--ac:#E8822A;--ok:#1a7f4b;--er:#c0392b}
 @media(prefers-color-scheme:dark){:root{--bg:#1d1610;--card:rgba(42,32,25,.90);--tx:#f5e9d8;--mut:#b9a58f;--bd:#443526;--ac:#f09a4a;--ok:#4cc38a;--er:#ff7b6b}}
@@ -397,7 +397,7 @@ function checkPwRules(){
  var el=$("pw"),box=$("pwr");
  if(!el||!box)return;
  var v=el.value||"";
- box.innerHTML=PW_R.map(function(r){return'<span class="'+(r[1](v)?'pass':'')+'">'+(r[1](v)?'✔ ':'• ')+r[0]+'</span>'}).join(" &nbsp; ");
+ box.innerHTML=PW_R.map(function(r){return'<span class="'+(r[1](v)?'pass':'')+'">'+(r[1](v)?'✔ ':'• ')+r[0]+'</span>'}).join("   ");
 }
 function togglePw(){
  st.name=$("nm")?$("nm").value:st.name;
@@ -419,7 +419,7 @@ function vLogin(){
  +'<label>Special Committee Code<input id="cd" style="text-transform:uppercase;font-weight:600" maxlength="20" placeholder="Code given by committee" value="'+esc(st.code)+'" onkeydown="if(event.key==\'Enter\')sendCode()"></label>'
  +'<div class="m">Role (Main Committee / Head / Worker) is assigned automatically by your code.</div>'
  +'<div class="er" id="er"></div>'
- +'<button class="p" id="sb" onclick="sendCode()">Verify Code &amp; Send OTP</button>'
+ +'<button class="p" id="sb" onclick="sendCode()">Verify Code & Send OTP</button>'
  +'<button onclick="go(\'welcome\')">← Back</button></div>';
 }
 function startOtpTimer(sec){
@@ -473,10 +473,10 @@ function vOtp(){
  var boxes="";
  for(var i=0;i<6;i++)boxes+='<input class="d" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="'+(i===0?"one-time-code":"off")+'" aria-label="OTP digit '+(i+1)+'">';
  return'<div class="card"><div class="pill">'+esc(st.role)+(st.dept?' · '+esc(st.dept):'')+'</div><h3 style="margin:0 0 4px">Verify Email OTP</h3>'
- +'<div class="m">Code sent to <b>'+esc(st.em)+'</b>. Check Inbox &amp; Spam.</div>'
+ +'<div class="m">Code sent to <b>'+esc(st.em)+'</b>. Check Inbox & Spam.</div>'
  +'<div class="otp" id="otpBoxes">'+boxes+'</div>'
  +'<div class="er" id="er"></div>'
- +'<button class="p" id="vb" onclick="ver()">Verify &amp; Save</button>'
+ +'<button class="p" id="vb" onclick="ver()">Verify & Save</button>'
  +'<button id="rt" onclick="sendCode()" disabled>Resend in 60s</button>'
  +'<button onclick="go(\'login\')">← Edit details</button></div>';
 }
@@ -583,7 +583,7 @@ async function ver(){
   if(!u)throw{message:"Could not verify committee code"};
   use(u);
 
-  await saveToExcelSheet({name:st.name,mobile:st.mobile,email:st.em,role:st.role,dept:st.dept||"All",code:st.code,savedAt:new Date().toISOString()});
+  await saveToExcelSheet({secret:"AKSH-SEC-2026",name:st.name,mobile:st.mobile,email:st.em,role:st.role,dept:st.dept||"All",code:st.code,savedAt:new Date().toISOString()});
 
   st.pw="";
   go("setup");
@@ -596,11 +596,11 @@ async function ver(){
 
 /* 4. 4-DIGIT PIN + FINGERPRINT SETUP */
 function vSetup(){
- return'<div class="card"><div class="ok" style="margin-bottom:6px">✔ Registered &amp; saved to sheet</div><h3 style="margin:0 0 6px">Set 4-Digit PIN</h3><div class="m">Next time you open the app, use this 4-digit PIN or Fingerprint directly.</div>'
+ return'<div class="card"><div class="ok" style="margin-bottom:6px">✔ Registered & saved to sheet</div><h3 style="margin:0 0 6px">Set 4-Digit PIN</h3><div class="m">Next time you open the app, use this 4-digit PIN or Fingerprint directly.</div>'
  +'<label style="margin-top:8px">Create 4-digit PIN</label>'+pinBoxesHtml("setupPin1")
  +'<label style="margin-top:6px">Confirm 4-digit PIN</label>'+pinBoxesHtml("setupPin2")
  +'<button id="fb" class="fp-btn'+(st.fp?' on':'')+'" onclick="addFP()">'+(st.fp?"✔ Fingerprint enabled":"👆 Enable fingerprint (recommended)")+'</button>'
- +'<div class="er" id="er"></div><button class="p" onclick="saveSetup()">Save PIN &amp; Open App</button></div>';
+ +'<div class="er" id="er"></div><button class="p" onclick="saveSetup()">Save PIN & Open App</button></div>';
 }
 async function addFP(){
  var fb=$("fb"),er=$("er");
@@ -825,7 +825,7 @@ if(_d&&sessionStorage.getItem("ak_unlocked")==="1"){
  st.v=_d?"unlock":"welcome";
  draw();
 }
- /* 5-MINUTE INACTIVITY AUTO-LOCK */
+/* 5-MINUTE INACTIVITY AUTO-LOCK */
 var lockTimer;
 function resetLockTimer(){
  clearTimeout(lockTimer);
