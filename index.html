@@ -702,4 +702,87 @@ function resetLockTimer(){
 }
 ["touchstart","click","keydown","scroll"].forEach(function(ev){document.addEventListener(ev,resetLockTimer,{passive:true})});
 resetLockTimer();
+var pollTimer = null;
+
+// ૧. રિક્વેસ્ટ સ્ક્રીન બતાવવાનું ફંક્શન
+function vWaiting() {
+  return '<div class="card wait-box">' +
+    '<div class="pulse-ring">⏳</div>' +
+    '<h3 style="margin:0 0 8px;color:var(--ac)">રિક્વેસ્ટ મોકલાઈ ગઈ છે<span class="dots"></span></h3>' +
+    '<p class="m" style="line-height:1.6;font-size:14px;color:var(--tx)">' +
+      'તમારી રિક્વેસ્ટ <b>' + (st.role === "Department Head" ? "મેઈન કમિટી" : "ડિપાર્ટમેન્ટ હેડ") + '</b> પાસે ગઈ છે.<br>' +
+      'તેઓ અપ્રુવ કરે એટલે આગળની પ્રોસેસ આપમેળે શરૂ થશે.' +
+    '</p>' +
+    '<div class="m" style="margin-top:16px;font-size:12px">દર 5 સેકન્ડે સ્ટેટસ ચેક થઈ રહ્યું છે...</div>' +
+    '<button style="margin-top:18px" onclick="cancelWaiting()">← પાછા જાઓ</button>' +
+  '</div>';
+}
+
+// ૨. રિક્વેસ્ટ સબમિટ કરીને 5-સેકન્ડનું ઓટો-ચેક શરૂ કરવું
+async function submitAccessRequest() {
+  var er = $("er"), sb = $("sb");
+  var nm = $("nm").value.trim(), mb = $("mb").value.trim(), em = $("e").value.trim().toLowerCase();
+  var rl = $("rl") ? $("rl").value : "Worker", dp = $("dp") ? $("dp").value : "Electrical";
+
+  if (nm.length < 2) return er.textContent = "પૂરું નામ લખો";
+  if (!/^[6-9]\d{9}$/.test(mb)) return er.textContent = "સાચો 10 આંકડાનો મોબાઈલ નંબર લખો";
+  if (!/^[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}$/.test(em)) return er.textContent = "સાચું ઈમેલ એડ્રેસ લખો";
+
+  sb.disabled = true;
+  er.textContent = "રિક્વેસ્ટ મોકલાઈ રહી છે...";
+
+  try {
+    // ૧. Supabase માં રિક્વેસ્ટ સેવ કરો
+    var reqId = await api("/rest/v1/rpc/submit_access_request", {
+      p_name: nm, p_mobile: mb, p_email: em, p_role: rl, p_dept: dp
+    });
+    st.reqId = reqId; st.name = nm; st.mobile = mb; st.em = em; st.role = rl; st.dept = dp;
+
+    // ૨. Google Apps Script દ્વારા હેડ / મેઈન કમિટીને ઈમેલ મોકલો
+    fetch(SHEET_WEBHOOK, {
+      method: "POST", mode: "no-cors", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        secret: SHEET_SECRET, action: "request_access",
+        req_id: reqId, name: nm, mobile: mb, email: em, role: rl, dept: dp
+      })
+    }).catch(function(){});
+
+    // ૩. એનિમેશન વાળી વેઈટિંગ સ્ક્રીન પર જાઓ અને 5-સેકન્ડનું પોલિંગ શરૂ કરો
+    go("waiting");
+    startApprovalPolling(reqId);
+  } catch (e) {
+    er.textContent = e.message;
+  } finally {
+    if ($("sb")) $("sb").disabled = false;
+  }
+}
+
+// ૩. દર 5 સેકન્ડે Supabase ચેક કરવું
+function startApprovalPolling(reqId) {
+  clearInterval(pollTimer);
+  pollTimer = setInterval(async function() {
+    try {
+      var res = await api("/rest/v1/rpc/check_request_status", { p_id: reqId });
+      if (res && res[0]) {
+        if (res[0].status === "approved") {
+          clearInterval(pollTimer);
+          st.code = res[0].invite_code || "APPROVED";
+          // અપ્રુવ થતાં જ આપમેળે OTP મોકલીને આગળની પ્રોસેસ પર લઈ જાઓ
+          await api("/auth/v1/otp", { email: st.em, create_user: true });
+          go("otp");
+          startOtpTimer(60);
+        } else if (res[0].status === "rejected") {
+          clearInterval(pollTimer);
+          st.toast = "તમારી રિક્વેસ્ટ રિજેક્ટ થઈ છે.";
+          go("login");
+        }
+      }
+    } catch (e) { /* ઈન્ટરનેટ ભૂલ હોય તો આગલા 5 સેકન્ડે ફરી ટ્રાય કરશે */ }
+  }, 5000); // 5000 ms = 5 સેકન્ડ
+}
+
+function cancelWaiting() {
+  clearInterval(pollTimer);
+  go("login");
+}
 </script></body></html>
