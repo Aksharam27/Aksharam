@@ -399,14 +399,13 @@ function togglePw(){
 function vLogin(){
  var t=st.toast;st.toast="";
  return'<div class="card"><h3 style="margin:0 0 8px">Staff Registration / Login</h3>'+(t?'<div class="er">'+t+'</div>':'')
- +'<label>Special Code (from Email) <span class="m">— Main Committee leave blank</span><input id="cd" style="text-transform:uppercase;font-weight:700" maxlength="20" placeholder="e.g. HD-84K92A (blank for Main Committee)" value="'+esc(st.code)+'"></label>'
- +'<label>Full Name<input id="nm" maxlength="60" placeholder="Enter your full name" value="'+esc(st.name)+'"></label>'
- +'<label>Mobile Number<input id="mb" inputmode="numeric" maxlength="10" placeholder="10-digit mobile number" value="'+esc(st.mobile)+'"></label>'
+ +'<label>Full Name<input id="nm" maxlength="60" placeholder="તમારું પૂરું નામ લખો" value="'+esc(st.name)+'"></label>'
+ +'<label>Mobile Number<input id="mb" inputmode="numeric" maxlength="10" placeholder="10 આંકડાનો મોબાઈલ નંબર" value="'+esc(st.mobile)+'"></label>'
  +'<label>Email Address<input id="e" type="email" autocomplete="email" placeholder="example@gmail.com" value="'+esc(st.em)+'"></label>'
- +'<label>Email Password<div class="pw-row"><input id="pw" type="'+(st.showPw?'text':'password')+'" maxlength="15" placeholder="Enter password" oninput="checkPwRules()" value="'+esc(st.pw)+'"><button type="button" onclick="togglePw()">'+(st.showPw?'Hide':'Show')+'</button></div></label>'
- +'<div class="rules" id="pwr"></div>'
+ +'<label>Role (તમારું પદ)<select id="rl"><option value="Worker">Worker</option><option value="Department Head">Department Head</option></select></label>'
+ +'<label>Department<select id="dp">'+D.map(function(d){return'<option>'+d+'</option>'}).join("")+'</select></label>'
  +'<div class="er" id="er"></div>'
- +'<button class="p" id="sb" onclick="sendCode()">Verify Email, Password & Send OTP</button>'
+ +'<button class="p" id="sb" onclick="submitAccessRequest()">Verify & Send Request</button>'
  +'<button onclick="go(\'welcome\')">← Back</button></div>';
 }
 function startOtpTimer(sec){
