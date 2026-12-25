@@ -825,4 +825,22 @@ if(_d&&sessionStorage.getItem("ak_unlocked")==="1"){
  st.v=_d?"unlock":"welcome";
  draw();
 }
+ /* 5-MINUTE INACTIVITY AUTO-LOCK */
+var lockTimer;
+function resetLockTimer(){
+ clearTimeout(lockTimer);
+ if(sessionStorage.getItem("ak_unlocked")==="1"){
+  lockTimer=setTimeout(function(){
+   if(sessionStorage.getItem("ak_unlocked")==="1"){
+    out();
+    st.toast="Locked for security (5 min inactive)";
+    draw();
+   }
+  },5*60*1000);
+ }
+}
+["touchstart","click","keydown","scroll"].forEach(function(ev){
+ document.addEventListener(ev,resetLockTimer,{passive:true});
+});
+resetLockTimer();
 </script></body></html>
