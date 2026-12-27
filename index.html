@@ -328,6 +328,7 @@ function draw(){
  document.body.className=/^(welcome|login|otp|unlock)$/.test(v)?"auth":"";
  $("app").innerHTML=h+'<p class="m foot">Develop by TMD</p>'+(hasNav?nav():"");
  if(v=="oth")oth();
+ if(v=="invite")loadPending();
  if(v=="otp")bindOtp();
  if(v=="unlock"&&$("unlockPin"))bindPinBoxes("unlockPin",true);
  if(v=="setup"){bindPinBoxes("setupPin1",false);bindPinBoxes("setupPin2",false)}
@@ -399,6 +400,7 @@ function vInvite(){
  var roleOpts=isMC?'<option value="Department Head">Department Head</option><option value="Worker">Worker</option>':'<option value="Worker">Worker</option>';
  var deptOpts=isMC?D.map(function(d){return'<option>'+d+'</option>'}).join(""):('<option>'+esc(st.dept)+'</option>');
  return bar(isMC?"Allow Head / Worker":"Allow Worker","bk()")
+ +'<div class="sec-t">Pending requests</div><div id="pend"><div class="card m">Loading…</div></div>'
  +'<div class="card"><h3 style="margin:0 0 6px">Send Enrollment Code</h3>'
  +'<div class="m" style="margin-bottom:10px">One-time unique code email dwara moklvama aavse.</div>'
  +'<label>Full Name<input id="inm" placeholder="Person full name"></label>'
@@ -408,6 +410,25 @@ function vInvite(){
  +'<div class="er" id="er"></div><div class="ok" id="ok" style="font-size:13px;margin-top:4px"></div>'
  +'<button class="p" id="ibtn" onclick="sendInvite()">Generate Code & Send Email</button>'
  +'</div>';
+}
+var pending=[];
+async function authed(path,body){
+ if(!st.at)await session();
+ try{return await api(path,body,st.at)}
+ catch(e){if(e.status!=401)throw e;await session();return api(path,body,st.at)}
+}
+async function loadPending(){
+ var box;
+ try{
+  pending=await authed("/rest/v1/rpc/list_pending_requests",{});
+  if(!(box=$("pend")))return;
+  box.innerHTML=pending.length?pending.map(function(r,i){return'<div class="card"><b>'+esc(r.name)+'</b><div class="m">'+esc(r.role)+' · '+esc(r.dept)+'<br>'+esc(r.email)+' · '+esc(r.mobile)+'</div><div style="display:flex;gap:10px;margin-top:6px"><button class="p" onclick="decideReq('+i+',true)">Approve</button><button class="danger" onclick="decideReq('+i+',false)">Reject</button></div></div>'}).join(""):'<div class="card m">કોઈ pending request નથી</div>';
+ }catch(e){if((box=$("pend")))box.innerHTML='<div class="card er">'+esc(e.message)+'</div>'}
+}
+async function decideReq(i,ok){
+ var r=pending[i];if(!r||!confirm((ok?"Approve ":"Reject ")+r.name+"?"))return;
+ try{await authed("/rest/v1/rpc/decide_request",{p_id:r.id,p_approve:ok})}catch(e){alert(e.message)}
+ loadPending();
 }
 async function sendInvite(){
  var er=$("er"),ok=$("ok"),btn=$("ibtn");
@@ -423,7 +444,7 @@ async function sendInvite(){
   er.textContent="Sending email…";
   await fetch(SHEET_WEBHOOK,{
    method:"POST",mode:"no-cors",headers:{"Content-Type":"application/json"},
-   body:JSON.stringify({secret:SHEET_SECRET,action:"send_code",name:nm,email:em,role:rl,dept:dp,code:code})
+   body:JSON.stringify({token:st.at,secret:SHEET_SECRET,action:"send_code",name:nm,email:em,role:rl,dept:dp,code:code})
   });
   er.textContent="";
   ok.textContent="✔ Code "+code+" emailed to "+em;
@@ -517,6 +538,7 @@ async function submitAccessRequest(){
    })
   }).catch(function(){});
 
+  try{localStorage.setItem("ak_pending",JSON.stringify({reqId:reqId,em:em,name:nm,mobile:mb,role:rl,dept:dp}))}catch(e){}
   go("waiting");
   startApprovalPolling(reqId);
  }catch(e){
@@ -553,7 +575,7 @@ function startApprovalPolling(reqId){
      go("otp");
      startOtpTimer(60);
     }else if(res[0].status==="rejected"){
-     clearInterval(pollTimer);
+     clearInterval(pollTimer);dropPending();
      st.toast="તમારી રિક્વેસ્ટ રિજેક્ટ થઈ છે.";
      go("login");
     }
@@ -567,8 +589,9 @@ function haveCode(){
  go("login",{hasCode:true,needRole:false,code:""});
 }
 
+function dropPending(){try{localStorage.removeItem("ak_pending")}catch(e){}}
 function cancelWaiting(){
- clearInterval(pollTimer);
+ clearInterval(pollTimer);dropPending();
  go("login");
 }
 
@@ -670,6 +693,7 @@ async function ver(){
    var rows=await api("/rest/v1/rpc/register_staff",{p_name:st.name,p_mobile:st.mobile,p_code:st.code},st.at);
    if(rows&&rows[0])use(rows[0]);
    if(!st.role)throw{message:"કોડ માન્ય નથી"};
+   dropPending();
   }
   await saveToExcelSheet({secret:SHEET_SECRET,name:st.name,mobile:st.mobile,email:st.em,role:st.role,dept:st.dept||"All",code:st.code,savedAt:new Date().toISOString()});
   go("setup");
@@ -826,7 +850,11 @@ if(_d&&sessionStorage.getItem("ak_unlocked")==="1"){
  ["role","dept","name","mobile","em","rt","fp"].forEach(function(k){st[k]=_d[k]||""});
  var _s=null;try{_s=JSON.parse(sessionStorage.getItem("ak_state")||"null")}catch(e){}
  if(_s&&_s.v){Object.assign(st,_s);draw()}else{enter()}
-}else{st.v=_d?"unlock":"welcome";draw()}
+}else{
+ var _w=null;try{_w=JSON.parse(localStorage.getItem("ak_pending")||"null")}catch(e){}
+ if(!_d&&_w){Object.assign(st,_w);st.v="waiting";draw();startApprovalPolling(_w.reqId)}
+ else{st.v=_d?"unlock":"welcome";draw()}
+}
 var lockTimer;
 function resetLockTimer(){
  clearTimeout(lockTimer);
