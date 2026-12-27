@@ -168,6 +168,10 @@ button.p{background:linear-gradient(135deg,var(--ac),var(--ac2));box-shadow:0 8p
 .foot{text-align:center;margin:auto 0 0;padding-top:12px}
 .brand-wrap{justify-content:flex-end}
 .danger{color:var(--er)}
+body.auth::before{opacity:.82;filter:none}
+body.auth .brand-hero .om{display:none}
+body.auth::after{content:"";position:fixed;inset:0;z-index:0;pointer-events:none;background:linear-gradient(to bottom,transparent 38%,color-mix(in srgb,var(--bg) 88%,transparent) 62%,var(--bg) 100%)}
+@media(prefers-color-scheme:dark){body.auth::before{opacity:.7;filter:none}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style></head>
 <body><div id="app"></div>
@@ -321,6 +325,7 @@ function draw(){
  else if(v=="me")h=vMe();else if(v=="elec")h=vElec();else if(v=="sec")h=vSec();else if(v=="oth")h=vOth();
  var hasNav=/^(home|elec|sec|oth|team|invite|me)$/.test(v);
  $("app").className=hasNav?"has-nav":"";
+ document.body.className=/^(welcome|login|otp|unlock)$/.test(v)?"auth":"";
  $("app").innerHTML=h+'<p class="m foot">Develop by TMD</p>'+(hasNav?nav():"");
  if(v=="oth")oth();
  if(v=="otp")bindOtp();
@@ -328,7 +333,7 @@ function draw(){
  if(v=="setup"){bindPinBoxes("setupPin1",false);bindPinBoxes("setupPin2",false)}
  try{if(sessionStorage.getItem("ak_unlocked")==="1"&&!/^(welcome|login|otp|setup|unlock|hello|waiting)$/.test(st.v)){sessionStorage.setItem("ak_state",JSON.stringify({v:st.v,dept:st.dept,sec:st.sec,p:st.p,f:st.f,sh:st.sh,from:st.from,edit:st.edit}))}}catch(e){}
  sync();
- var c=$("app").firstElementChild;if(c&&/^(login|otp|setup|hello|waiting)$/.test(v))c.style.margin="auto 0";
+ var c=$("app").firstElementChild;if(c&&/^(login|otp|setup|hello|waiting)$/.test(v))c.style.margin=v=="login"?"auto 0 0":"auto 0";
 }
 window.addEventListener("beforeinstallprompt",function(e){e.preventDefault();window.dp=e;if(st.v=="welcome")draw()});
 function inst(){if(window.dp){window.dp.prompt();window.dp=null;draw()}}
@@ -383,7 +388,8 @@ function vWelcome(){
  +'<div class="card slide-up-sheet" style="text-align:center;padding:22px 16px">'
  +'<div style="font-weight:600;margin-bottom:4px">Jay Swaminarayan</div>'
  +'<div class="m" style="margin-bottom:14px">Welcome to Akshardham Electrical Map</div>'
- +'<button class="p" onclick="go(\'login\')">Login / Register</button>'
+ +'<button class="p" onclick="go(\'login\',{hasCode:false})">Login / Register</button>'
+ +'<button onclick="go(\'login\',{hasCode:true,needRole:false})">મારી પાસે Enrollment Code છે</button>'
  +(window.dp?'<button onclick="inst()">Install app</button>':'')
  +'<div class="er" style="margin-top:10px">'+(SOK?"":"This browser cannot remember you. Open in Chrome normal tab.")+'</div></div></div>';
 }
@@ -438,6 +444,7 @@ function vLogin(){
  +'<label>Full Name<input id="nm" maxlength="60" placeholder="તમારું પૂરું નામ લખો" value="'+esc(st.name)+'"></label>'
  +'<label>Mobile Number<input id="mb" inputmode="numeric" maxlength="10" placeholder="10 આંકડાનો મોબાઈલ નંબર" value="'+esc(st.mobile)+'"></label>'
  +'<label>Email Address<input id="e" type="email" autocomplete="email" placeholder="example@gmail.com" value="'+esc(st.em)+'" oninput="if(st.needRole){st.needRole=false;draw()}"></label>'
+ +(st.hasCode?'<label>Enrollment Code<input id="cd" autocomplete="off" placeholder="ઈમેલમાં આવેલો કોડ" value="'+esc(st.code=="EMAIL-OTP"?"":st.code)+'"></label>':'')
  +(showRole?
    '<div id="roleBox" style="margin-top:6px;padding:12px;border:2px solid var(--ac);border-radius:12px;background:color-mix(in srgb,var(--ac) 6%,var(--card))">'
    +'<div class="m" style="margin-bottom:6px;color:var(--ac);font-weight:700">નવા સભ્ય તરીકે તમારી વિગત પસંદ કરો:</div>'
@@ -446,8 +453,8 @@ function vLogin(){
    +'</div>'
  :'')
  +'<div class="er" id="er" style="margin-top:6px"></div>'
- +'<button class="p" id="sb" onclick="submitAccessRequest()">'+(showRole?'Send Approval Request':'Verify & Continue')+'</button>'
- +'<button onclick="st.needRole=false;go(\'welcome\')">← Back</button></div>';
+ +'<button class="p" id="sb" onclick="submitAccessRequest()">'+(showRole?'Send Approval Request':st.hasCode?'Verify Code':'Verify & Continue')+'</button>'
+ +'<button onclick="st.needRole=false;st.hasCode=false;go(\'welcome\')">← Back</button></div>';
 }
 
 async function submitAccessRequest(){
@@ -462,6 +469,15 @@ async function submitAccessRequest(){
  sb.disabled=true;
 
  try{
+  if(st.hasCode){
+   var cd=$("cd").value.trim();
+   if(!cd){er.textContent="કોડ લખો";return}
+   st.code=cd;st.role="";st.dept="";
+   er.textContent="OTP મોકલાઈ રહ્યો છે...";
+   await api("/auth/v1/otp",{email:em,create_user:true});
+   go("otp");startOtpTimer(60);
+   return;
+  }
   if(!st.needRole){
    er.textContent="ઈમેલ ચેક થઈ રહ્યું છે...";
    var isMC=false;
@@ -564,7 +580,7 @@ function startOtpTimer(sec){
 function vOtp(){
  var boxes="";
  for(var i=0;i<6;i++)boxes+='<input class="d" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="'+(i===0?"one-time-code":"off")+'">';
- return'<div class="card"><div class="pill">'+esc(st.role)+(st.dept?' · '+esc(st.dept):'')+'</div><h3 style="margin:0 0 4px">Verify Email OTP</h3>'
+ return'<div class="card"><div class="pill">'+esc(st.role||"Enrollment Code")+(st.dept?' · '+esc(st.dept):'')+'</div><h3 style="margin:0 0 4px">Verify Email OTP</h3>'
  +'<div class="m">Code sent to <b>'+esc(st.em)+'</b>. Check Inbox & Spam.</div>'
  +'<div class="otp" id="otpBoxes">'+boxes+'</div>'
  +'<div class="er" id="er"></div>'
@@ -648,6 +664,7 @@ async function ver(){
    er.textContent="Saving your profile…";
    var rows=await api("/rest/v1/rpc/register_staff",{p_name:st.name,p_mobile:st.mobile,p_code:st.code},st.at);
    if(rows&&rows[0])use(rows[0]);
+   if(!st.role)throw{message:"કોડ માન્ય નથી"};
   }
   await saveToExcelSheet({secret:SHEET_SECRET,name:st.name,mobile:st.mobile,email:st.em,role:st.role,dept:st.dept||"All",code:st.code,savedAt:new Date().toISOString()});
   go("setup");
