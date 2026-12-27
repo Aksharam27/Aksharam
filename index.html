@@ -444,11 +444,11 @@ setInterval(function(){if(!document.hidden&&$("tdot"))loadTasks()},30000);
 function when(x){return x?new Date(x).toLocaleString("en-IN",{day:"numeric",month:"short",hour:"numeric",minute:"2-digit"}):""}
 function taskCards(){
  if(!taskList)return'<div class="card m">Loading…</div>';
- function card(t){return'<button class="item" onclick="go(\'task\',{tid:\''+esc(t.id)+'\'})"><span class="badge">'+ic("tasks")+'</span><span class="tx">'+esc(t.code)+'<small>'+esc(t.note.slice(0,60))+'</small><small>'+esc(st.role=="Worker"?"From "+(t.by_name||"-"):t.workers||"-")+' · '+when(t.created_at)+'</small></span><span class="status'+(t.status=="open"?" warn":"")+'">'+(t.status=="open"?"Pending":"Done")+'</span></button>'}
+ function card(t){return'<button class="item" onclick="go(\'task\',{tid:\''+esc(t.id)+'\'})"><span class="badge">'+ic("tasks")+'</span><span class="tx">'+esc(t.code)+'<small>'+esc(t.note.slice(0,60))+'</small><small>'+esc(st.role=="Worker"?"From "+(t.by_name||"-"):(st.role=="Main Committee"?t.dept+" · ":"")+(t.workers||"-"))+' · '+when(t.created_at)+'</small></span><span class="status'+(t.status=="open"?" warn":"")+'">'+(t.status=="open"?"Pending":"Done")+'</span></button>'}
  var o=taskList.filter(function(t){return t.status=="open"}),d=taskList.filter(function(t){return t.status!="open"});
  return'<div class="sec-t">Pending work ('+o.length+')</div><div class="list">'+(o.map(card).join("")||'<div class="card m">No pending work</div>')+'</div>'+(d.length?'<div class="sec-t">Completed</div><div class="list">'+d.map(card).join("")+'</div>':'');
 }
-function vTasks(){return bar("Maintenance Tasks","bk()")+(st.role=="Department Head"?'<button class="p" style="margin:0 0 18px" onclick="go(\'newtask\')">+ New task</button>':'')+'<div id="tl">'+taskCards()+'</div>'}
+function vTasks(){return bar("Maintenance Tasks","bk()")+(st.role!="Worker"?'<button class="p" style="margin:0 0 18px" onclick="go(\'newtask\')">+ New task</button>':'')+'<div id="tl">'+taskCards()+'</div>'}
 /* code: MCB (SM-L-1-3-7, MM-S1-3-7) or shaft (without the last number) */
 function parseCode(c){
  var m=c.match(/^SM-([LR])-([1-3])-([1-8])(?:-([1-9]|1\d|20))?$/);
@@ -467,14 +467,17 @@ function vTask(){
  +(c?floorMap(c.sec,c.p,c.f,c.sh,t.code):"")+'</div>'
  +(t.status=="open"&&t.mine&&st.role=="Worker"?'<div class="card"><label>Remark (optional)<input id="dn" maxlength="500" placeholder="What did you fix?"></label><div class="er" id="er"></div><button class="p" id="db" onclick="doneTask()">✔ Maintenance Done</button></div>':'');
 }
+function taskDept(){return st.role=="Main Committee"?st.tdept||"Electrical":st.dept}
+function codeHint(){return taskDept()=="Electrical"?"SM-L-1-3-7 or SM-L-1-3":"Code or place"}
+function pickDept(d){st.tdept=d;$("tc").placeholder=codeHint();$("er").textContent="";$("wl").innerHTML='<div class="m">Loading…</div>';loadWorkers()}
 function vNewTask(){
- return bar("New task","go('tasks')")+'<div class="card"><label>MCB or shaft code<input id="tc" autocomplete="off" autocapitalize="characters" placeholder="'+(st.dept=="Electrical"?"SM-L-1-3-7 or SM-L-1-3":"Code or place")+'" maxlength="60"></label><label>Message<input id="tn" maxlength="500" placeholder="What needs to be done?"></label></div>'
+ return bar("New task","go('tasks')")+'<div class="card">'+(st.role=="Main Committee"?'<label>Department<select id="td" onchange="pickDept(this.value)">'+D.map(function(d){return'<option'+(d==taskDept()?' selected':'')+'>'+d+'</option>'}).join("")+'</select></label>':'')+'<label>MCB or shaft code<input id="tc" autocomplete="off" autocapitalize="characters" placeholder="'+codeHint()+'" maxlength="60"></label><label>Message<input id="tn" maxlength="500" placeholder="What needs to be done?"></label></div>'
  +'<div class="sec-t">Select workers</div><div class="card" id="wl"><div class="m">Loading…</div></div><div class="er" id="er"></div><button class="p" id="tb" onclick="sendTask()">Send task</button>';
 }
 async function loadWorkers(){
  try{
-  var w=await authed("/rest/v1/rpc/list_dept_workers",{}),box=$("wl");if(!box)return;
-  box.innerHTML=w.length?'<label class="chk"><input type="checkbox" id="all" onchange="[].forEach.call(document.querySelectorAll(\'.wk\'),function(x){x.checked=$(\'all\').checked})"><b>Select all</b></label>'+w.map(function(x){return'<label class="chk"><input type="checkbox" class="wk" value="'+esc(x.email)+'" onchange="$(\'all\').checked=!document.querySelector(\'.wk:not(:checked)\')"><span>'+esc(x.name)+'</span></label>'}).join(""):'<div class="m">No registered workers in your department yet.</div>';
+  var d=taskDept(),w=await authed("/rest/v1/rpc/list_dept_workers",{p_dept:d}),box=$("wl");if(!box||d!=taskDept())return;
+  box.innerHTML=w.length?'<label class="chk"><input type="checkbox" id="all" onchange="[].forEach.call(document.querySelectorAll(\'.wk\'),function(x){x.checked=$(\'all\').checked})"><b>Select all</b></label>'+w.map(function(x){return'<label class="chk"><input type="checkbox" class="wk" value="'+esc(x.email)+'" onchange="$(\'all\').checked=!document.querySelector(\'.wk:not(:checked)\')"><span>'+esc(x.name)+'</span></label>'}).join(""):'<div class="m">No registered workers in this department yet.</div>';
  }catch(e){if($("wl"))$("wl").innerHTML='<div class="er">'+esc(e.message)+'</div>'}
 }
 function notifyTask(id,event){fetch(SHEET_WEBHOOK,{method:"POST",mode:"no-cors",body:JSON.stringify({secret:SHEET_SECRET,action:"task_notify",token:st.at,task_id:id,event:event})}).catch(function(){})}
@@ -482,12 +485,12 @@ async function sendTask(){
  var code=$("tc").value.trim().toUpperCase(),note=$("tn").value.trim(),er=$("er"),b=$("tb");
  var w=[].map.call(document.querySelectorAll(".wk:checked"),function(x){return x.value});
  if(!code)return er.textContent="Enter the code";
- if(st.dept=="Electrical"&&!parseCode(code))return er.textContent="Code not found. Example: SM-L-1-3-7";
+ if(taskDept()=="Electrical"&&!parseCode(code))return er.textContent="Code not found. Example: SM-L-1-3-7";
  if(!note)return er.textContent="Write the message";
  if(!w.length)return er.textContent="Select at least one worker";
  b.disabled=true;er.textContent="Sending…";
  try{
-  var id=await authed("/rest/v1/rpc/create_task",{p_code:code,p_note:note,p_workers:w});
+  var id=await authed("/rest/v1/rpc/create_task",{p_code:code,p_note:note,p_workers:w,p_dept:taskDept()});
   notifyTask(id,"new");taskList=null;go("tasks");
  }catch(e){er.textContent=e.message;b.disabled=false}
 }
