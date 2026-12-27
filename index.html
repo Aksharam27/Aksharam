@@ -329,7 +329,7 @@ function draw(){
  $("app").innerHTML=h+'<p class="m foot">Develop by TMD</p>'+(hasNav?nav():"");
  if(v=="oth")oth();
  if(v=="invite")loadPending();
- if(v=="otp")bindOtp();
+ if(v=="otp"){saveOtpStep();bindOtp()}
  if(v=="unlock"&&$("unlockPin"))bindPinBoxes("unlockPin",true);
  if(v=="setup"){bindPinBoxes("setupPin1",false);bindPinBoxes("setupPin2",false)}
  try{if(sessionStorage.getItem("ak_unlocked")==="1"&&!/^(welcome|login|otp|setup|unlock|hello|waiting)$/.test(st.v)){sessionStorage.setItem("ak_state",JSON.stringify({v:st.v,dept:st.dept,sec:st.sec,p:st.p,f:st.f,sh:st.sh,from:st.from,edit:st.edit}))}}catch(e){}
@@ -402,7 +402,7 @@ function vInvite(){
  return bar(isMC?"Allow Head / Worker":"Allow Worker","bk()")
  +'<div class="sec-t">Pending requests</div><div id="pend"><div class="card m">Loading…</div></div>'
  +'<div class="card"><h3 style="margin:0 0 6px">Send Enrollment Code</h3>'
- +'<div class="m" style="margin-bottom:10px">One-time unique code email dwara moklvama aavse.</div>'
+ +'<div class="m" style="margin-bottom:10px">A one-time code will be sent by email.</div>'
  +'<label>Full Name<input id="inm" placeholder="Person full name"></label>'
  +'<label>Email Address<input id="iem" type="email" placeholder="person@gmail.com"></label>'
  +'<label>Role<select id="irl">'+roleOpts+'</select></label>'
@@ -422,7 +422,7 @@ async function loadPending(){
  try{
   pending=await authed("/rest/v1/rpc/list_pending_requests",{});
   if(!(box=$("pend")))return;
-  box.innerHTML=pending.length?pending.map(function(r,i){return'<div class="card"><b>'+esc(r.name)+'</b><div class="m">'+esc(r.role)+' · '+esc(r.dept)+'<br>'+esc(r.email)+' · '+esc(r.mobile)+'</div><div style="display:flex;gap:10px;margin-top:6px"><button class="p" onclick="decideReq('+i+',true)">Approve</button><button class="danger" onclick="decideReq('+i+',false)">Reject</button></div></div>'}).join(""):'<div class="card m">કોઈ pending request નથી</div>';
+  box.innerHTML=pending.length?pending.map(function(r,i){return'<div class="card"><b>'+esc(r.name)+'</b><div class="m">'+esc(r.role)+' · '+esc(r.dept)+'<br>'+esc(r.email)+' · '+esc(r.mobile)+'</div><div style="display:flex;gap:10px;margin-top:6px"><button class="p" onclick="decideReq('+i+',true)">Approve</button><button class="danger" onclick="decideReq('+i+',false)">Reject</button></div></div>'}).join(""):'<div class="card m">No pending requests</div>';
  }catch(e){if((box=$("pend")))box.innerHTML='<div class="card er">'+esc(e.message)+'</div>'}
 }
 async function decideReq(i,ok){
@@ -461,14 +461,14 @@ function vLogin(){
  var t=st.toast;st.toast="";
  var showRole=st.needRole===true;
  return'<div class="card"><h3 style="margin:0 0 8px">Staff Registration / Login</h3>'+(t?'<div class="er">'+t+'</div>':'')
- +'<label>Full Name<input id="nm" maxlength="60" placeholder="તમારું પૂરું નામ લખો" value="'+esc(st.name)+'"></label>'
- +'<label>Mobile Number<input id="mb" inputmode="numeric" maxlength="10" placeholder="10 આંકડાનો મોબાઈલ નંબર" value="'+esc(st.mobile)+'"></label>'
+ +'<label>Full Name<input id="nm" maxlength="60" placeholder="Enter your full name" value="'+esc(st.name)+'"></label>'
+ +'<label>Mobile Number<input id="mb" inputmode="numeric" maxlength="10" placeholder="10-digit mobile number" value="'+esc(st.mobile)+'"></label>'
  +'<label>Email Address<input id="e" type="email" autocomplete="email" placeholder="example@gmail.com" value="'+esc(st.em)+'" oninput="if(st.needRole){st.needRole=false;draw()}"></label>'
- +(st.hasCode?'<label>Enrollment Code<input id="cd" autocomplete="off" placeholder="ઈમેલમાં આવેલો કોડ" value="'+esc(st.code=="EMAIL-OTP"?"":st.code)+'"></label>':'')
+ +(st.hasCode?'<label>Enrollment Code<input id="cd" autocomplete="off" placeholder="Code from your email" value="'+esc(st.code=="EMAIL-OTP"?"":st.code)+'"></label>':'')
  +(showRole?
    '<div id="roleBox" style="margin-top:6px;padding:12px;border:2px solid var(--ac);border-radius:12px;background:color-mix(in srgb,var(--ac) 6%,var(--card))">'
-   +'<div class="m" style="margin-bottom:6px;color:var(--ac);font-weight:700">નવા સભ્ય તરીકે તમારી વિગત પસંદ કરો:</div>'
-   +'<label>Role (તમારું પદ)<select id="rl"><option value="Worker">Worker</option><option value="Department Head">Department Head</option></select></label>'
+   +'<div class="m" style="margin-bottom:6px;color:var(--ac);font-weight:700">New member? Choose your details:</div>'
+   +'<label>Role<select id="rl"><option value="Worker">Worker</option><option value="Department Head">Department Head</option></select></label>'
    +'<label>Department<select id="dp">'+D.map(function(d){return'<option>'+d+'</option>'}).join("")+'</select></label>'
    +'</div>'
  :'')
@@ -481,9 +481,9 @@ async function submitAccessRequest(){
  var er=$("er"),sb=$("sb");
  var nm=$("nm").value.trim(),mb=$("mb").value.trim(),em=$("e").value.trim().toLowerCase();
 
- if(nm.length<2)return er.textContent="પૂરું નામ લખો";
- if(!/^[6-9]\d{9}$/.test(mb))return er.textContent="સાચો 10 આંકડાનો મોબાઈલ નંબર લખો";
- if(!/^[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}$/.test(em))return er.textContent="સાચું ઈમેલ એડ્રેસ લખો";
+ if(nm.length<2)return er.textContent="Enter your full name";
+ if(!/^[6-9]\d{9}$/.test(mb))return er.textContent="Enter a valid 10-digit mobile number";
+ if(!/^[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}$/.test(em))return er.textContent="Enter a valid email address";
 
  st.name=nm;st.mobile=mb;st.em=em;
  sb.disabled=true;
@@ -491,15 +491,15 @@ async function submitAccessRequest(){
  try{
   if(st.hasCode){
    var cd=$("cd").value.trim();
-   if(!cd){er.textContent="કોડ લખો";return}
+   if(!cd){er.textContent="Enter the code";return}
    st.code=cd;st.role="";st.dept="";
-   er.textContent="OTP મોકલાઈ રહ્યો છે...";
+   er.textContent="Sending your verification code...";
    await api("/auth/v1/otp",{email:em,create_user:true});
    go("otp");startOtpTimer(60);
    return;
   }
   if(!st.needRole){
-   er.textContent="ઈમેલ ચેક થઈ રહ્યું છે...";
+   er.textContent="Checking your email...";
    var isMC=false;
    try{
     isMC=await api("/rest/v1/rpc/is_main_committee",{p_email:em});
@@ -510,7 +510,7 @@ async function submitAccessRequest(){
 
    if(isMC===true){
     st.role="Main Committee";st.dept="";st.code="EMAIL-OTP";
-    er.textContent="મેઈન કમિટી વેરિફાઈડ! OTP મોકલાઈ રહ્યો છે...";
+    er.textContent="Main Committee confirmed. Sending your verification code...";
     await api("/auth/v1/otp",{email:em,create_user:true});
     go("otp");
     startOtpTimer(60);
@@ -518,13 +518,13 @@ async function submitAccessRequest(){
    }else{
     st.needRole=true;
     draw();
-    $("er").textContent="આ ઈમેલ મેઈન કમિટીમાં નથી. Role અને Department પસંદ કરી Send Approval Request દબાવો.";
+    $("er").textContent="Choose your role and department, then tap Send Approval Request.";
     return;
    }
   }
 
   var rl=$("rl").value,dp=$("dp").value;
-  er.textContent="રિક્વેસ્ટ મોકલાઈ રહી છે...";
+  er.textContent="Sending your request...";
   var reqId=await api("/rest/v1/rpc/submit_access_request",{
    p_name:nm,p_mobile:mb,p_email:em,p_role:rl,p_dept:dp
   });
@@ -551,14 +551,14 @@ async function submitAccessRequest(){
 function vWaiting(){
  return'<div class="card wait-box">'
  +'<div class="pulse-ring">⏳</div>'
- +'<h3 style="margin:0 0 8px;color:var(--ac)">રિક્વેસ્ટ મોકલાઈ ગઈ છે<span class="dots"></span></h3>'
+ +'<h3 style="margin:0 0 8px;color:var(--ac)">Request sent<span class="dots"></span></h3>'
  +'<p class="m" style="line-height:1.6;font-size:14px;color:var(--tx)">'
- +'તમારી રિક્વેસ્ટ <b>'+(st.role==="Department Head"?"મેઈન કમિટી":"ડિપાર્ટમેન્ટ હેડ")+'</b> પાસે ગઈ છે.<br>'
- +'તેઓ અપ્રુવ કરે એટલે આગળની પ્રોસેસ આપમેળે શરૂ થશે.'
+ +'Your request is with the <b>'+(st.role==="Department Head"?"Main Committee":"Department Head")+'</b>.<br>'
+ +'Once approved, you will move to the next step automatically.'
  +'</p>'
- +'<div class="m" style="margin-top:16px;font-size:12px">દર 5 સેકન્ડે સ્ટેટસ ચેક થઈ રહ્યું છે...</div>'
- +'<button style="margin-top:18px" onclick="haveCode()">ઈમેલમાં કોડ મળ્યો છે? અહીં નાખો</button>'
- +'<button onclick="cancelWaiting()">← પાછા જાઓ</button>'
+ +'<div class="m" style="margin-top:16px;font-size:12px">Checking status every 5 seconds...</div>'
+ +'<button style="margin-top:18px" onclick="haveCode()">Got a code by email? Enter it here</button>'
+ +'<button onclick="cancelWaiting()">← Go back</button>'
  +'</div>';
 }
 
@@ -576,7 +576,7 @@ function startApprovalPolling(reqId){
      startOtpTimer(60);
     }else if(res[0].status==="rejected"){
      clearInterval(pollTimer);dropPending();
-     st.toast="તમારી રિક્વેસ્ટ રિજેક્ટ થઈ છે.";
+     st.toast="Your request was not approved.";
      go("login");
     }
    }
@@ -607,15 +607,37 @@ function startOtpTimer(sec){
 
 function vOtp(){
  var boxes="";
- for(var i=0;i<6;i++)boxes+='<input class="d" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="'+(i===0?"one-time-code":"off")+'">';
- return'<div class="card"><div class="pill">'+esc(st.role||"Enrollment Code")+(st.dept?' · '+esc(st.dept):'')+'</div><h3 style="margin:0 0 4px">Verify Email OTP</h3>'
- +'<div class="m">Code sent to <b>'+esc(st.em)+'</b>. Check Inbox & Spam.</div>'
+ for(var i=0;i<6;i++)boxes+='<input class="d" inputmode="numeric" pattern="[0-9]*" maxlength="6" aria-label="Digit '+(i+1)+'" autocomplete="'+(i===0?"one-time-code":"off")+'">';
+ return'<div class="card" style="text-align:center"><div class="pill">'+esc(st.role||"Enrollment Code")+(st.dept?' · '+esc(st.dept):'')+'</div><h3 style="margin:0 0 6px;font-size:21px">Check your email</h3>'
+ +'<div class="m">We sent a 6-digit verification code to<br><b>'+esc(st.em)+'</b></div>'
  +'<div class="otp" id="otpBoxes">'+boxes+'</div>'
  +'<div class="er" id="er"></div>'
- +'<button class="p" id="vb" onclick="ver()">Verify & Save</button>'
+ +'<button onclick="pasteOtp()">Paste code</button>'
+ +'<button class="p" id="vb" onclick="ver()">Verify &amp; Continue</button>'
  +'<button id="rt" onclick="resendOtp()" disabled>Resend in 60s</button>'
- +'<button onclick="go(\'login\')">← Edit details</button></div>';
+ +'<button onclick="go(\'login\')">← Edit details</button>'
+ +'<div class="m" style="margin-top:12px">Not there? Check Spam. Never share this code with anyone.</div></div>';
 }
+function fillOtp(code){
+ var b=document.querySelectorAll("#otpBoxes .d");
+ for(var i=0;i<b.length;i++)b[i].value=code[i]||"";
+ ver();
+}
+async function pasteOtp(){
+ var t="";try{t=await navigator.clipboard.readText()}catch(e){}
+ var m=t.match(/\b\d{6}\b/);
+ if(m)fillOtp(m[0]);else $("er").textContent="No 6-digit code found. Copy the code from the email first.";
+}
+/* The button in the OTP email opens the app as ...#otp=123456 */
+function saveOtpStep(){try{localStorage.setItem("ak_otp",JSON.stringify({name:st.name,mobile:st.mobile,em:st.em,role:st.role,dept:st.dept,code:st.code,t:Date.now()}))}catch(e){}}
+function otpFromLink(){
+ var m=location.hash.match(/^#otp=(\d{6})$/);if(!m)return false;
+ history.replaceState(history.state,"",location.pathname+location.search);
+ var d=null;try{d=JSON.parse(localStorage.getItem("ak_otp")||"null")}catch(e){}
+ if(!d||Date.now()-d.t>36e5)return false;
+ delete d.t;clearInterval(pollTimer);Object.assign(st,d);go("otp");fillOtp(m[1]);return true;
+}
+window.addEventListener("hashchange",otpFromLink);
 async function resendOtp(){
  var er=$("er");er.textContent="Sending OTP…";
  try{await api("/auth/v1/otp",{email:st.em,create_user:true});startOtpTimer(60);er.textContent="OTP resent!"}
@@ -684,7 +706,7 @@ async function ver(){
  if(vb)vb.disabled=true;er.textContent="Verifying OTP…";
  try{
   var j=await api("/auth/v1/verify",{type:"email",email:st.em,token:c});
-  clearInterval(otpTimer);st.at=j.access_token;st.rt=j.refresh_token;
+  clearInterval(otpTimer);try{localStorage.removeItem("ak_otp")}catch(e){}st.at=j.access_token;st.rt=j.refresh_token;
   if(st.code==="EMAIL-OTP"){
    var u=await myRow();
    if(u)use(u);
@@ -692,7 +714,7 @@ async function ver(){
    er.textContent="Saving your profile…";
    var rows=await api("/rest/v1/rpc/register_staff",{p_name:st.name,p_mobile:st.mobile,p_code:st.code},st.at);
    if(rows&&rows[0])use(rows[0]);
-   if(!st.role)throw{message:"કોડ માન્ય નથી"};
+   if(!st.role)throw{message:"This code is not valid"};
    dropPending();
   }
   await saveToExcelSheet({secret:SHEET_SECRET,name:st.name,mobile:st.mobile,email:st.em,role:st.role,dept:st.dept||"All",code:st.code,savedAt:new Date().toISOString()});
@@ -846,6 +868,7 @@ function vTeam(){
 function mv(i,d){if(!d)return;st.ask={i:i,d:d};draw()}
 function mvYes(){var a=st.ask;st.toast=st.team[a.i]+" moved to "+a.d;st.team.splice(a.i,1);st.ask=null;draw()}
 var _d=load();
+if(!otpFromLink()){
 if(_d&&sessionStorage.getItem("ak_unlocked")==="1"){
  ["role","dept","name","mobile","em","rt","fp"].forEach(function(k){st[k]=_d[k]||""});
  var _s=null;try{_s=JSON.parse(sessionStorage.getItem("ak_state")||"null")}catch(e){}
@@ -854,6 +877,7 @@ if(_d&&sessionStorage.getItem("ak_unlocked")==="1"){
  var _w=null;try{_w=JSON.parse(localStorage.getItem("ak_pending")||"null")}catch(e){}
  if(!_d&&_w){Object.assign(st,_w);st.v="waiting";draw();startApprovalPolling(_w.reqId)}
  else{st.v=_d?"unlock":"welcome";draw()}
+}
 }
 var lockTimer;
 function resetLockTimer(){
