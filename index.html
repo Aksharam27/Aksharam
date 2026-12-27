@@ -389,7 +389,6 @@ function vWelcome(){
  +'<div style="font-weight:600;margin-bottom:4px">Jay Swaminarayan</div>'
  +'<div class="m" style="margin-bottom:14px">Welcome to Akshardham Electrical Map</div>'
  +'<button class="p" onclick="go(\'login\',{hasCode:false})">Login / Register</button>'
- +'<button onclick="go(\'login\',{hasCode:true,needRole:false})">મારી પાસે Enrollment Code છે</button>'
  +(window.dp?'<button onclick="inst()">Install app</button>':'')
  +'<div class="er" style="margin-top:10px">'+(SOK?"":"This browser cannot remember you. Open in Chrome normal tab.")+'</div></div></div>';
 }
@@ -536,7 +535,8 @@ function vWaiting(){
  +'તેઓ અપ્રુવ કરે એટલે આગળની પ્રોસેસ આપમેળે શરૂ થશે.'
  +'</p>'
  +'<div class="m" style="margin-top:16px;font-size:12px">દર 5 સેકન્ડે સ્ટેટસ ચેક થઈ રહ્યું છે...</div>'
- +'<button style="margin-top:18px" onclick="cancelWaiting()">← પાછા જાઓ</button>'
+ +'<button style="margin-top:18px" onclick="haveCode()">ઈમેલમાં કોડ મળ્યો છે? અહીં નાખો</button>'
+ +'<button onclick="cancelWaiting()">← પાછા જાઓ</button>'
  +'</div>';
 }
 
@@ -560,6 +560,11 @@ function startApprovalPolling(reqId){
    }
   }catch(e){}
  },5000);
+}
+
+function haveCode(){
+ clearInterval(pollTimer);
+ go("login",{hasCode:true,needRole:false,code:""});
 }
 
 function cancelWaiting(){
