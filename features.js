@@ -48,9 +48,9 @@ function showR(c,quiet){
  if(codes().indexOf(c)<0)return $("res").innerHTML='<div class="er">Code not found</div>';
  var a=c.split("-"),sm=st.sec=="Sabha Mandap",m=mcbData()[c];
  shownCode=c;$("q").value=c;$("sg").innerHTML="";
- var info=m?row("Amps",m.amps?m.amps+" A":"-")+row("Connected to",'<span data-raw>'+esc(m.load||"-")+'</span>')
+ var info=m?row("Amps",m.amps?m.amps+" A":"-")+row("Connected to",'<span data-raw data-orig data-tr="'+esc(m.load)+'">'+esc(m.load||"-")+'</span>')
    +row("Status",'<span class="status'+(m.status=="Operational"?"":" warn")+'">'+esc(m.status)+'</span>')
-   +(m.note?row("Note",'<span data-raw>'+esc(m.note)+'</span>'):"")
+   +(m.note?row("Note",'<span data-raw data-orig data-tr="'+esc(m.note)+'">'+esc(m.note)+'</span>'):"")
    +row("Last updated",'<span data-raw>'+esc((m.updated_by||"-")+", "+when(m.updated_at))+'</span>')
   :'<div class="card m" style="margin:10px 0;box-shadow:none">'+(mcbMissing?SETUP_MSG:"No record saved for this MCB yet.")+'</div>';
  $("res").innerHTML='<div class="card res"><b style="font-size:18px">'+c+'</b>'+row("Section",st.sec)+row("Panel",a[1])+(sm?row("Floor",FL[a[2]]):"")+row("Shaft",a[a.length-2])+row("MCB",a[a.length-1])+info+floorMap(st.sec,a[1],sm?a[2]:"",a[a.length-2],c)
@@ -169,7 +169,7 @@ function badges(t){
 }
 function taskCards(){
  if(!taskList)return'<div class="card m">Loading…</div>';
- function card(t){var x=extra(t);return'<button class="item" onclick="go(\'task\',{tid:\''+esc(t.id)+'\'})"><span class="badge">'+ic("tasks")+'</span><span class="tx"><span data-raw>'+esc(t.code)+'</span><small data-raw>'+esc((t.note||"").slice(0,60))+'</small><small>'+esc(st.role=="Worker"?"From "+(t.by_name||"-"):(isMC()?t.dept+" · ":"")+(t.workers||"-"))+' · '+when(t.created_at)+'</small>'+(x.due?'<small>Due '+day(x.due)+'</small>':"")+'</span><span class="badges">'+badges(t)+'</span></button>'}
+ function card(t){var x=extra(t);return'<button class="item" onclick="go(\'task\',{tid:\''+esc(t.id)+'\'})"><span class="badge">'+ic("tasks")+'</span><span class="tx"><span data-raw>'+esc(t.code)+'</span><small data-raw data-max="60" data-tr="'+esc(t.note)+'">'+esc((t.note||"").slice(0,60))+'</small><small>'+esc(st.role=="Worker"?"From "+(t.by_name||"-"):(isMC()?t.dept+" · ":"")+(t.workers||"-"))+' · '+when(t.created_at)+'</small>'+(x.due?'<small>Due '+day(x.due)+'</small>':"")+'</span><span class="badges">'+badges(t)+'</span></button>'}
  var q=taskQ.toLowerCase();
  var l=taskList.filter(function(t){
   if(q&&[t.code,t.note,t.workers,t.by_name,t.dept].join(" ").toLowerCase().indexOf(q)<0)return false;
@@ -202,9 +202,9 @@ function vTask(){
  var t=(taskList||[]).filter(function(x){return x.id==st.tid})[0];
  if(!t)return bar("Task","go('tasks')")+(taskList?'<div class="card m">Task not found</div>':'<div class="card m" id="tloading">Loading…</div>');
  var c=t.dept=="Electrical"?parseCode(t.code):null,x=extra(t);
- return bar("Task","go('tasks')")+'<div class="card res">'+badges(t)+'<h2 style="margin:12px 0 6px" data-raw>'+esc(t.code)+'</h2><p style="margin:0 0 10px;white-space:pre-wrap" data-raw>'+esc(t.note)+'</p>'
+ return bar("Task","go('tasks')")+'<div class="card res">'+badges(t)+'<h2 style="margin:12px 0 6px" data-raw>'+esc(t.code)+'</h2><p style="margin:0 0 10px;white-space:pre-wrap" data-raw data-orig data-tr="'+esc(t.note)+'">'+esc(t.note)+'</p>'
  +kv("From",t.by_name)+kv("Sent",when(t.created_at))+(x.due?kv("Due",day(x.due)):"")+kv("Assigned to",t.workers)
- +(t.status=="done"?kv("Done by",t.done_name)+kv("Done at",when(t.done_at))+(t.done_note?kv("Remark",t.done_note):""):"")
+ +(t.status=="done"?kv("Done by",t.done_name)+kv("Done at",when(t.done_at))+(t.done_note?'<div class="kv"><span class="m">Remark</span><span data-raw data-orig data-tr="'+esc(t.done_note)+'">'+esc(t.done_note)+'</span></div>':""):"")
  +'<div id="tx"></div>'+(c?floorMap(c.sec,c.p,c.f,c.sh,t.code):"")+(c&&c.mcb?'<button onclick="openCode(\''+esc(t.code)+'\')">Open MCB record</button>':"")+'</div>'
  +(t.status=="open"&&t.mine&&st.role=="Worker"?'<div class="card"><label>Remark (optional)<input id="dn" maxlength="500" placeholder="What did you fix?"></label>'+(extraMissing?"":photoPicker("donePhoto","Add photo of the repair"))+'<div class="er" id="er"></div><button class="p" id="db" onclick="doneTask()">✔ Maintenance Done</button></div>':'');
 }
@@ -368,8 +368,9 @@ function vLabels(){
 /* ---------- Shared ---------- */
 function clearData(email){
  try{localStorage.removeItem("akmcb");localStorage.removeItem("aktasks:"+email)}catch(e){}
- mcbMap=null;mcbAt=0;taskList=null;taskAt=0;taskExtra={};taskQ="";taskFilter="all";
+ clearMsgCache();mcbMap=null;mcbAt=0;taskList=null;taskAt=0;taskExtra={};taskQ="";taskFilter="all";
 }
+(function(){var c=document.createElement("style");c.textContent=".langs{display:flex;gap:6px}.langs button.on{border-color:var(--ac);color:var(--ac);font-weight:700}.orig{display:block;margin-top:2px}";document.head.appendChild(c)})();
 function netBar(){
  var n=document.getElementById("net");if(!n)return;
  n.hidden=navigator.onLine!==false;
