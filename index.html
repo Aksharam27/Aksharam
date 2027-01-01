@@ -177,9 +177,20 @@ body.auth::after{content:"";position:fixed;inset:0;z-index:0;pointer-events:none
 .dot[hidden]{display:none}
 .chk{display:flex;align-items:center;gap:12px;font-size:15px;color:var(--tx);font-weight:400;padding:8px 0;margin:0}
 .chk input{width:22px;height:22px;margin:0;flex:none;accent-color:var(--ac)}
+#net{position:fixed;top:0;left:0;right:0;z-index:30;background:var(--er);color:#fff;font-size:12px;font-weight:600;text-align:center;padding:3px}#net[hidden]{display:none}
+.badges{display:flex;flex-direction:column;gap:4px;align-items:flex-end}.status.solid{background:var(--er);color:#fff}
+.crumbs button.on{background:var(--ac);color:#fff}
+.shot{display:block;width:100%;border-radius:12px;margin-top:8px}.shot[hidden]{display:none}
+#cam{width:100%;aspect-ratio:1;object-fit:cover;border-radius:14px;background:#000}
+.labels{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:16px}.label{background:#fff;color:#000;border:1px dashed #999;border-radius:10px;padding:8px;text-align:center;break-inside:avoid}.label svg{width:100%;height:auto;display:block}
+@media print{body{background:#fff!important}body::before,body::after,.nav,.top,.foot,.np,#net{display:none!important}#app{max-width:none;padding:0!important;display:block;min-height:0}.labels{grid-template-columns:repeat(4,1fr);gap:4mm}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style></head>
-<body><div id="app"></div>
+<body><div id="net" hidden>📴 Offline: showing saved information</div><div id="app"></div>
+<script src="i18n.js"></script>
+<script src="jsqr.js"></script>
+<script src="qrcode.js"></script>
+<script src="features.js"></script>
 <script>
 var D=["Electrical","HR","Water","Pipeline","Kitchen"];
 var IC={Electrical:"⚡",HR:"👥",Water:"💧",Pipeline:"🛠️",Kitchen:"🍳"};
@@ -187,9 +198,9 @@ var S=["Mahamandir","Sabha Mandap","Yatri Niwas","Staff Quarters","Exhibition Do
 var PF={"Mahamandir":"MM","Sabha Mandap":"SM","Yatri Niwas":"YN","Staff Quarters":"SQ","Exhibition Domes":"ED","Sant Ashram":"SA"};
 var SHAFT_DESC={1:"Near North Entry Gate",2:"Corner Corridor Side",3:"Beside Main Staircase",4:"Middle Pillar Line",5:"Near Drinking Water Area",6:"Beside Back Corridor",7:"Near Sound / Control Room",8:"South Exit Corner"};
 var SM_MAPS={
- 1:{img:"sm-floor-1.png",title:"Ground Floor (50m × 30m)",shafts:{1:[24,27],2:[42,27],3:[50,27],4:[58,27],5:[24,78],6:[38,78],7:[46,78],8:[51,78]}},
- 2:{img:"sm-floor-2.png",title:"First Floor (50m × 30m)",shafts:{1:[20,26],2:[27,26],3:[42,26],4:[53,26],5:[27,78],6:[42,78],7:[53,78],8:[60,78]}},
- 3:{img:"sm-floor-3.png",title:"Second Floor (50m × 30m)",shafts:{1:[19,26],2:[42,26],3:[52,26],4:[42,82],5:[19,82],6:[30,82],7:[63,72],8:[63,40]}}
+ 1:{img:"sm-floor-1.webp",title:"Ground Floor (50m × 30m)",shafts:{1:[24,27],2:[42,27],3:[50,27],4:[58,27],5:[24,78],6:[38,78],7:[46,78],8:[51,78]}},
+ 2:{img:"sm-floor-2.webp",title:"First Floor (50m × 30m)",shafts:{1:[20,26],2:[27,26],3:[42,26],4:[53,26],5:[27,78],6:[42,78],7:[53,78],8:[60,78]}},
+ 3:{img:"sm-floor-3.webp",title:"Second Floor (50m × 30m)",shafts:{1:[19,26],2:[42,26],3:[52,26],4:[42,82],5:[19,82],6:[30,82],7:[63,72],8:[63,40]}}
 };
 var O={
 Water:[["WV-01","Main valve","North Gate","Open"],["WP-01","Pump 1","Pump house","Running"],["WP-02","Pump 2","Pump house","Standby"],["WT-01","Overhead tank","Tower","Full"]],
@@ -211,7 +222,7 @@ function nav(){
  var mc=st.role=="Main Committee",hd=st.role=="Department Head";
  function b(on,i,l,c){return'<button class="'+(on?"on":"")+'" onclick="'+c+'">'+ic(i)+l+'</button>'}
  var n=openCount();
- return'<nav class="nav">'+b(/^(home|elec|sec|oth)$/.test(st.v),"home","Home","bk()")+b(/task/.test(st.v),"tasks",'Tasks<i class="dot" id="tdot"'+(n?'':' hidden')+'>'+n+'</i>',"go('tasks')")+(mc||hd?b(st.v=="invite","allow","Allow","go('invite')"):"")+(hd?b(st.v=="team","team","Team","go('team')"):"")+b(st.v=="me","user","Profile","openMe()")+'</nav>';
+ return'<nav class="nav">'+b(/^(home|elec|sec|oth|mcb|qr|labels)$/.test(st.v),"home","Home","bk()")+b(/task/.test(st.v),"tasks",'Tasks<i class="dot" id="tdot"'+(n?'':' hidden')+'>'+n+'</i>',"go('tasks')")+(mc||hd?b(st.v=="invite","allow","Allow","go('invite')"):"")+(hd?b(st.v=="team","team","Team","go('team')"):"")+b(st.v=="me","user","Profile","openMe()")+'</nav>';
 }
 function init(){return{v:"welcome",role:"",dept:"",sec:"",p:"",f:"",sh:"",fp:"",em:"",name:"",mobile:"",code:"",rt:"",at:"",edit:"",ask:null,team:["Ravi Patel","Mehul Shah","Kiran Joshi","Amit Desai"],toast:"",otpLeft:0,fpFails:0,showPinFallback:false,needRole:false,reqId:""}}
 var st=init(),otpTimer=null,pollTimer=null;
@@ -227,6 +238,9 @@ function up(s){
  if(v=="team")return s.ask?to({ask:null}):to({v:dv});
  if(v=="sec")return s.sh?to({sh:""}):s.f?to({f:""}):s.p?to({p:""}):to({v:"elec"});
  if((v=="elec"||v=="oth")&&s.role=="Main Committee")return to({v:"home"});
+ if(v=="mcb")return to({v:"sec"});
+ if(v=="labels")return to({v:"sec"});
+ if(v=="qr")return to({v:s.role=="Main Committee"?"home":dv});
  return null;
 }
 function depth(){var n=0,s=st;while(s=up(s))n++;return n}
@@ -243,9 +257,9 @@ window.addEventListener("popstate",function(e){
  while(depth()>t&&(s=up(st)))st=s;
  draw();
 });
-async function api(path,body,token,method){
+async function api(path,body,token,method,prefer){
  var r;
- try{r=await fetch(SB_URL+path,{method:method||(body?"POST":"GET"),headers:Object.assign({apikey:SB_KEY,"Content-Type":"application/json",Prefer:"return=representation"},token?{Authorization:"Bearer "+token}:{}),body:body?JSON.stringify(body):undefined})}
+ try{r=await fetch(SB_URL+path,{method:method||(body?"POST":"GET"),headers:Object.assign({apikey:SB_KEY,"Content-Type":"application/json",Prefer:prefer||"return=representation"},token?{Authorization:"Bearer "+token}:{}),body:body?JSON.stringify(body):undefined})}
  catch(e){throw{offline:true,message:"No internet connection"}}
  var j=await r.json().catch(function(){return{}});
  if(!r.ok)throw{status:r.status,message:j.msg||j.error_description||j.message||"Server error "+r.status};
@@ -288,7 +302,7 @@ function vMe(){
  +field("name")+field("mobile")+kv("Email",st.em)+kv("Role",st.role)+kv("Department",st.dept||"All departments")
  +'<div class="kv"><span class="m">Fingerprint</span><span>'+(st.fp?'<span class="ok">Enabled</span><button onclick="removeFP()">Disable</button>':'<span>Off</span><button onclick="enableFPFromProfile()">Enable</button>')+'</span></div>'
  +(st.role=="Main Committee"?'<button onclick="exportStaffCsv()">Download Staff Excel (CSV)</button>':'')
- +'<div class="er" id="er2"></div><button class="danger" onclick="out()">Logout</button></div>';
+ +langBtn()+'<div class="er" id="er2"></div><button class="danger" onclick="out()">Logout</button></div>';
 }
 async function saveField(){
  var k=st.edit,v=$("ed").value.trim(),er=$("er");
@@ -319,7 +333,7 @@ function load(){try{return JSON.parse(localStorage.getItem("akm"))}catch(e){retu
 function out(){
  clearInterval(otpTimer);clearInterval(pollTimer);clearTimeout(ht);autoFpTried=false;
  try{sessionStorage.removeItem("ak_unlocked");sessionStorage.removeItem("ak_state")}catch(e){}
- taskList=null;taskAt=0;st=init();st.v=load()?"unlock":"welcome";draw();
+ taskList=null;taskAt=0;taskQ="";taskFilter="all";st=init();st.v=load()?"unlock":"welcome";draw();
 }
 function enter(){if(st.role=="Main Committee")go("home");else go(st.dept=="Electrical"?"elec":"oth")}
 function bk(){if(st.role=="Main Committee")go("home",{dept:""});else go(st.dept=="Electrical"?"elec":"oth")}
@@ -334,11 +348,12 @@ function draw(){
  if(v=="welcome")h=vWelcome();else if(v=="login")h=vLogin();else if(v=="otp")h=vOtp();
  else if(v=="setup")h=vSetup();else if(v=="unlock")h=vUnlock();else if(v=="hello")h=vHello();
  else if(v=="home")h=vHome();else if(v=="team")h=vTeam();else if(v=="invite")h=vInvite();else if(v=="waiting")h=vWaiting();
- else if(v=="me")h=vMe();else if(v=="tasks")h=vTasks();else if(v=="task")h=vTask();else if(v=="newtask")h=vNewTask();else if(v=="elec")h=vElec();else if(v=="sec")h=vSec();else if(v=="oth")h=vOth();
- var hasNav=/^(home|elec|sec|oth|team|invite|me|tasks|task|newtask)$/.test(v);
+ else if(v=="me")h=vMe();else if(v=="tasks")h=vTasks();else if(v=="task")h=vTask();else if(v=="newtask")h=vNewTask();else if(v=="elec")h=vElec();else if(v=="sec")h=vSec();else if(v=="oth")h=vOth();else if(v=="mcb")h=vMcb();else if(v=="qr")h=vQr();else if(v=="labels")h=vLabels();
+ var hasNav=/^(home|elec|sec|oth|team|invite|me|tasks|task|newtask|mcb|qr|labels)$/.test(v);
  $("app").className=hasNav?"has-nav":"";
  document.body.className=/^(welcome|login|otp|unlock)$/.test(v)?"auth":"";
  $("app").innerHTML=h+'<p class="m foot">Develop by TMD</p>'+(hasNav?nav():"");
+ if(v=="tasks"||v=="task")cachedTasks();
  if(v=="oth")oth();
  if(v=="newtask")loadWorkers();
  if(hasNav&&(v=="tasks"||Date.now()-taskAt>30000))loadTasks();
@@ -346,7 +361,8 @@ function draw(){
  if(v=="otp"){saveOtpStep();bindOtp()}
  if(v=="unlock"&&$("unlockPin"))bindPinBoxes("unlockPin",true);
  if(v=="setup"){bindPinBoxes("setupPin1",false);bindPinBoxes("setupPin2",false)}
- try{if(sessionStorage.getItem("ak_unlocked")==="1"&&!/^(welcome|login|otp|setup|unlock|hello|waiting)$/.test(st.v)){sessionStorage.setItem("ak_state",JSON.stringify({v:st.v,dept:st.dept,sec:st.sec,p:st.p,f:st.f,sh:st.sh,from:st.from,edit:st.edit,tid:st.tid}))}}catch(e){}
+ try{if(sessionStorage.getItem("ak_unlocked")==="1"&&!/^(welcome|login|otp|setup|unlock|hello|waiting)$/.test(st.v)){sessionStorage.setItem("ak_state",JSON.stringify({v:st.v,dept:st.dept,sec:st.sec,p:st.p,f:st.f,sh:st.sh,from:st.from,edit:st.edit,tid:st.tid,mcode:st.mcode,tcode:st.tcode}))}}catch(e){}
+ afterDraw();
  sync();
  var c=$("app").firstElementChild;if(c&&/^(login|otp|setup|hello|waiting)$/.test(v))c.style.margin=v=="login"?"auto 0 0":"auto 0";
 }
@@ -404,7 +420,7 @@ function vWelcome(){
  +'<div style="font-weight:600;margin-bottom:4px">Jay Swaminarayan</div>'
  +'<div class="m" style="margin-bottom:14px">Welcome to Akshardham Electrical Map</div>'
  +'<button class="p" onclick="go(\'login\',{hasCode:false})">Login / Register</button>'
- +(window.dp?'<button onclick="inst()">Install app</button>':'')
+ +(window.dp?'<button onclick="inst()">Install app</button>':'')+langBtn()
  +'<div class="er" style="margin-top:10px">'+(SOK?"":"This browser cannot remember you. Open in Chrome normal tab.")+'</div></div></div>';
 }
 
@@ -424,84 +440,6 @@ function vInvite(){
  +'<div class="er" id="er"></div><div class="ok" id="ok" style="font-size:13px;margin-top:4px"></div>'
  +'<button class="p" id="ibtn" onclick="sendInvite()">Generate Code & Send Email</button>'
  +'</div>';
-}
-var taskList=null,taskAt=0,taskBusy=false;
-function openCount(){return(taskList||[]).filter(function(t){return t.status=="open"&&(st.role!="Worker"||t.mine)}).length}
-async function loadTasks(){
- if(taskBusy||!st.rt&&!st.at)return;
- taskBusy=true;taskAt=Date.now();var who=st.em;
- try{
-  var list=await authed("/rest/v1/rpc/list_tasks",{});
-  if(who!=st.em)return;
-  taskList=list;
-  var d=$("tdot"),n=openCount();if(d){d.textContent=n;d.hidden=!n}
-  if(st.v=="tasks"&&$("tl"))$("tl").innerHTML=taskCards();
-  if(st.v=="task"&&$("tloading"))draw();
- }catch(e){if($("tl")&&!taskList)$("tl").innerHTML='<div class="card er">'+esc(e.message)+'</div>'}
- finally{taskBusy=false}
-}
-setInterval(function(){if(!document.hidden&&$("tdot"))loadTasks()},30000);
-function when(x){return x?new Date(x).toLocaleString("en-IN",{day:"numeric",month:"short",hour:"numeric",minute:"2-digit"}):""}
-function taskCards(){
- if(!taskList)return'<div class="card m">Loading…</div>';
- function card(t){return'<button class="item" onclick="go(\'task\',{tid:\''+esc(t.id)+'\'})"><span class="badge">'+ic("tasks")+'</span><span class="tx">'+esc(t.code)+'<small>'+esc(t.note.slice(0,60))+'</small><small>'+esc(st.role=="Worker"?"From "+(t.by_name||"-"):(st.role=="Main Committee"?t.dept+" · ":"")+(t.workers||"-"))+' · '+when(t.created_at)+'</small></span><span class="status'+(t.status=="open"?" warn":"")+'">'+(t.status=="open"?"Pending":"Done")+'</span></button>'}
- var o=taskList.filter(function(t){return t.status=="open"}),d=taskList.filter(function(t){return t.status!="open"});
- return'<div class="sec-t">Pending work ('+o.length+')</div><div class="list">'+(o.map(card).join("")||'<div class="card m">No pending work</div>')+'</div>'+(d.length?'<div class="sec-t">Completed</div><div class="list">'+d.map(card).join("")+'</div>':'');
-}
-function vTasks(){return bar("Maintenance Tasks","bk()")+(st.role!="Worker"?'<button class="p" style="margin:0 0 18px" onclick="go(\'newtask\')">+ New task</button>':'')+'<div id="tl">'+taskCards()+'</div>'}
-/* code: MCB (SM-L-1-3-7, MM-S1-3-7) or shaft (without the last number) */
-function parseCode(c){
- var m=c.match(/^SM-([LR])-([1-3])-([1-8])(?:-([1-9]|1\d|20))?$/);
- if(m)return{sec:"Sabha Mandap",p:m[1],f:+m[2],sh:+m[3],mcb:m[4]};
- m=c.match(/^(MM|YN|SQ|ED|SA)-(S[12])-([1-8])(?:-([1-9]|10))?$/);
- if(m)return{sec:S.filter(function(s){return PF[s]==m[1]})[0],p:m[2],f:"",sh:+m[3],mcb:m[4]};
- return null;
-}
-function vTask(){
- var t=(taskList||[]).filter(function(x){return x.id==st.tid})[0];
- if(!t)return bar("Task","go('tasks')")+(taskList?'<div class="card m">Task not found</div>':'<div class="card m" id="tloading">Loading…</div>');
- var c=t.dept=="Electrical"?parseCode(t.code):null;
- return bar("Task","go('tasks')")+'<div class="card res"><span class="status'+(t.status=="open"?" warn":"")+'">'+(t.status=="open"?"Pending":"Done")+'</span><h2 style="margin:12px 0 6px">'+esc(t.code)+'</h2><p style="margin:0 0 10px;white-space:pre-wrap">'+esc(t.note)+'</p>'
- +kv("From",t.by_name)+kv("Sent",when(t.created_at))+kv("Assigned to",t.workers)
- +(t.status=="done"?kv("Done by",t.done_name)+kv("Done at",when(t.done_at))+(t.done_note?kv("Remark",t.done_note):""):"")
- +(c?floorMap(c.sec,c.p,c.f,c.sh,t.code):"")+'</div>'
- +(t.status=="open"&&t.mine&&st.role=="Worker"?'<div class="card"><label>Remark (optional)<input id="dn" maxlength="500" placeholder="What did you fix?"></label><div class="er" id="er"></div><button class="p" id="db" onclick="doneTask()">✔ Maintenance Done</button></div>':'');
-}
-function taskDept(){return st.role=="Main Committee"?st.tdept||"Electrical":st.dept}
-function codeHint(){return taskDept()=="Electrical"?"SM-L-1-3-7 or SM-L-1-3":"Code or place"}
-function pickDept(d){st.tdept=d;$("tc").placeholder=codeHint();$("er").textContent="";$("wl").innerHTML='<div class="m">Loading…</div>';loadWorkers()}
-function vNewTask(){
- return bar("New task","go('tasks')")+'<div class="card">'+(st.role=="Main Committee"?'<label>Department<select id="td" onchange="pickDept(this.value)">'+D.map(function(d){return'<option'+(d==taskDept()?' selected':'')+'>'+d+'</option>'}).join("")+'</select></label>':'')+'<label>MCB or shaft code<input id="tc" autocomplete="off" autocapitalize="characters" placeholder="'+codeHint()+'" maxlength="60"></label><label>Message<input id="tn" maxlength="500" placeholder="What needs to be done?"></label></div>'
- +'<div class="sec-t">Select workers</div><div class="card" id="wl"><div class="m">Loading…</div></div><div class="er" id="er"></div><button class="p" id="tb" onclick="sendTask()">Send task</button>';
-}
-async function loadWorkers(){
- try{
-  var d=taskDept(),w=await authed("/rest/v1/rpc/list_dept_workers",{p_dept:d}),box=$("wl");if(!box||d!=taskDept())return;
-  box.innerHTML=w.length?'<label class="chk"><input type="checkbox" id="all" onchange="[].forEach.call(document.querySelectorAll(\'.wk\'),function(x){x.checked=$(\'all\').checked})"><b>Select all</b></label>'+w.map(function(x){return'<label class="chk"><input type="checkbox" class="wk" value="'+esc(x.email)+'" onchange="$(\'all\').checked=!document.querySelector(\'.wk:not(:checked)\')"><span>'+esc(x.name)+'</span></label>'}).join(""):'<div class="m">No registered workers in this department yet.</div>';
- }catch(e){if($("wl"))$("wl").innerHTML='<div class="er">'+esc(e.message)+'</div>'}
-}
-function notifyTask(id,event){fetch(SHEET_WEBHOOK,{method:"POST",mode:"no-cors",body:JSON.stringify({secret:SHEET_SECRET,action:"task_notify",token:st.at,task_id:id,event:event})}).catch(function(){})}
-async function sendTask(){
- var code=$("tc").value.trim().toUpperCase(),note=$("tn").value.trim(),er=$("er"),b=$("tb");
- var w=[].map.call(document.querySelectorAll(".wk:checked"),function(x){return x.value});
- if(!code)return er.textContent="Enter the code";
- if(taskDept()=="Electrical"&&!parseCode(code))return er.textContent="Code not found. Example: SM-L-1-3-7";
- if(!note)return er.textContent="Write the message";
- if(!w.length)return er.textContent="Select at least one worker";
- b.disabled=true;er.textContent="Sending…";
- try{
-  var id=await authed("/rest/v1/rpc/create_task",{p_code:code,p_note:note,p_workers:w,p_dept:taskDept()});
-  notifyTask(id,"new");taskList=null;go("tasks");
- }catch(e){er.textContent=e.message;b.disabled=false}
-}
-async function doneTask(){
- var id=st.tid,b=$("db"),er=$("er");
- if(!confirm("Mark this maintenance as done?"))return;
- b.disabled=true;er.textContent="Saving…";
- try{
-  await authed("/rest/v1/rpc/complete_task",{p_id:id,p_note:$("dn").value.trim()});
-  notifyTask(id,"done");taskList=null;go("tasks");
- }catch(e){er.textContent=e.message;b.disabled=false}
 }
 var pending=[];
 async function authed(path,body){
@@ -896,7 +834,7 @@ async function pinIn(){
  resume();
 }
 function forget(msg){
- autoFpTried=false;clearTimeout(ht);var d=load();
+ autoFpTried=false;clearTimeout(ht);var d=load();clearData(d?d.em:st.em);
  try{localStorage.removeItem("akm");sessionStorage.removeItem("ak_unlocked");sessionStorage.removeItem("ak_state")}catch(e){}
  st=init();go("login",{em:d?d.em:"",name:d?d.name:"",mobile:d?d.mobile:"",toast:msg||""});
 }
@@ -905,7 +843,7 @@ function vHome(){
  return bar("Akshaaram")+'<div class="hero"><div>Jay Swaminarayan</div><h2>'+esc(st.name)+'</h2><div>Seva · Sanyam · Suraksha</div></div><div class="list">'+item("tasks","Maintenance Tasks","See all pending and completed work","go('tasks')")+'</div><div class="sec-t">Departments</div><div class="list">'+D.map(function(d){return item(d,d,N[d],"openD('"+d+"')")}).join("")+'</div>';
 }
 function openD(d){go(d=="Electrical"?"elec":"oth",{dept:d})}
-function vElec(){return bar("Electrical",st.role=="Main Committee"?"bk()":"")+'<div class="sec-t">Select section</div><div class="g">'+S.map(function(s){return tl('<span class="badge">'+ic("bld")+'</span><span>'+s+'<br><small>Code '+PF[s]+'</small></span>',"openS('"+s+"')")}).join("")+'</div>'}
+function vElec(){return bar("Electrical",st.role=="Main Committee"?"bk()":"")+elecTools()+'<div class="sec-t">Select section</div><div class="g">'+S.map(function(s){return tl('<span class="badge">'+ic("bld")+'</span><span>'+s+'<br><small>Code '+PF[s]+'</small></span>',"openS('"+s+"')")}).join("")+'</div>'+elecAdmin()}
 function openS(s){go("sec",{sec:s,p:"",f:"",sh:""})}
 function mk(p,f,h,m){return st.sec=="Sabha Mandap"?"SM-"+p+"-"+f+"-"+h+"-"+m:PF[st.sec]+"-"+p+"-"+h+"-"+m}
 function codes(){
@@ -923,6 +861,7 @@ function floorMap(sec,p,f,sh,code){
  return'<div class="map-box"><div class="m" style="color:var(--tx);font-weight:500">📍 '+desc+'</div></div>';
 }
 function vSec(){
+ shownCode="";
  var sm=st.sec=="Sabha Mandap",t,x="",i,cols="";
  if(!st.p){t="Select panel";(sm?["L","R"]:["S1","S2"]).forEach(function(p){x+=tl('<b>'+p+'</b><small>Panel</small>',"pick('p','"+p+"')")})}
  else if(sm&&!st.f){t="Select floor";cols="c3";for(i=1;i<=3;i++)x+=tl(FL[i],"pick('f',"+i+")")}
@@ -930,7 +869,7 @@ function vSec(){
  else{t="Select MCB";cols="c5";for(i=1;i<=(sm?20:10);i++)x+=tl('<b>'+i+'</b>',"showR('"+mk(st.p,st.f,st.sh,i)+"')")}
  function c(l,o){return'<button onclick="go(\'sec\','+o+')">'+l+'</button>'}
  var cr=st.p?'<div class="crumbs">'+c("Panel "+st.p,"{p:'',f:'',sh:''}")+(st.f?c(FL[st.f],"{f:'',sh:''}"):"")+(st.sh?c("Shaft "+st.sh,"{sh:''}"):"")+'</div>':"";
- return bar(st.sec,"go('elec')")+'<div class="search">'+ic("search")+'<input id="q" oninput="sug()" autocomplete="off" aria-label="Enter the code" placeholder="Enter code, e.g. '+(sm?"SM-L-1-3-7":PF[st.sec]+"-S1-3-7")+'"><div class="sg" id="sg"></div></div><div id="res"></div>'+cr+'<div class="sec-t">'+t+'</div><div class="g '+cols+'">'+x+'</div>';
+ return bar(st.sec,"go('elec')")+'<div class="search">'+ic("search")+'<input id="q" oninput="sug()" autocomplete="off" aria-label="Enter the code" placeholder="Enter code, e.g. '+(sm?"SM-L-1-3-7":PF[st.sec]+"-S1-3-7")+'"><div class="sg" id="sg"></div></div><div id="res"></div>'+cr+'<div class="sec-t">'+t+'</div><div class="g '+cols+'">'+x+'</div><button onclick="go(\'labels\')">Print QR labels</button>';
 }
 function sug(){
  var v=$("q").value.trim().toUpperCase(),m=v?codes().filter(function(c){return c.indexOf(v)==0}).slice(0,8):[];
@@ -938,13 +877,6 @@ function sug(){
  if(m.length==1&&m[0]==v)showR(v);
 }
 function row(k,v){return'<div style="display:flex;justify-content:space-between;padding:3px 0"><span class="m">'+k+'</span><span>'+v+'</span></div>'}
-function showR(c){
- if(codes().indexOf(c)<0)return $("res").innerHTML='<div class="er">Code not found</div>';
- var n=0,L=["Lights","Fan","AC unit","Socket","Pump"],a=c.split("-");for(var i=0;i<c.length;i++)n+=c.charCodeAt(i);
- $("q").value=c;$("sg").innerHTML="";
- $("res").innerHTML='<div class="card res"><b style="font-size:18px">'+c+'</b>'+row("Section",st.sec)+row("Panel",a[1])+(st.sec=="Sabha Mandap"?row("Floor",FL[a[2]]):"")+row("Shaft",a[a.length-2])+row("MCB",a[a.length-1])+row("Amps",[6,10,16,32][n%4]+" A")+row("Connected to",L[n%5])+row("Status","Operational")+floorMap(st.sec,a[1],st.sec=="Sabha Mandap"?a[2]:"",a[a.length-2],c)+'<div class="m" style="margin-top:6px">Sample data only</div></div>';
- $("res").scrollIntoView({behavior:"smooth",block:"start"});
-}
 function vOth(){return bar(st.dept,st.role=="Main Committee"?"bk()":"")+'<div class="search">'+ic("search")+'<input id="q" oninput="oth()" aria-label="Search" placeholder="Search code or name"></div><div class="list" id="ol"></div>'}
 function oth(){
  var q=($("q").value||"").toLowerCase();
