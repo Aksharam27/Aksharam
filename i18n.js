@@ -32,6 +32,7 @@ var GU={
 };
 /* sentences with a changing part */
 var GUP=[
+[/^From ([^·]+)$/,"$1 તરફથી"],
 [/^📍 (.+) — (.+)$/,function(_,a,b){return"📍 "+tr(a)+" — "+tr(b)}],[/^(Ground|First|Second) Floor \((.+)\)$/,function(_,f,d){return tr(f+" Floor")+" ("+d+")"}],
 [/^(\w+) department$/,function(_,d){return tr(d)+" વિભાગ"}],
 [/^Pending work \((\d+)\)$/,"બાકી કામ ($1)"],[/^Resend in (\d+)s$/,"$1 સેકન્ડ પછી ફરી મોકલો"],[/^Wrong PIN\. (\d+) tries left$/,"ખોટો PIN. $1 પ્રયાસ બાકી"],
@@ -67,6 +68,7 @@ var HI={
 };
 /* sentences with a changing part */
 var HIP=[
+[/^From ([^·]+)$/,"$1 की ओर से"],
 [/^📍 (.+) — (.+)$/,function(_,a,b){return"📍 "+tr(a)+" — "+tr(b)}],[/^(Ground|First|Second) Floor \((.+)\)$/,function(_,f,d){return tr(f+" Floor")+" ("+d+")"}],
 [/^(\w+) department$/,function(_,d){return tr(d)+" विभाग"}],
 [/^Pending work \((\d+)\)$/,"बाकी काम ($1)"],[/^Resend in (\d+)s$/,"$1 सेकंड बाद फिर भेजें"],[/^Wrong PIN\. (\d+) tries left$/,"गलत PIN। $1 कोशिश बाकी"],
