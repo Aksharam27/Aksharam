@@ -6,11 +6,11 @@
 <meta name="theme-color" content="#1d1610" media="(prefers-color-scheme: dark)">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Akshaaram">
+<meta name="apple-mobile-web-app-title" content="Akshardham Tech">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
-<title>Akshaaram</title>
+<title>Akshardham Tech</title>
 <meta http-equiv="Content-Security-Policy" content="default-src 'self' 'unsafe-inline' data: blob: https://ouidqnrokwjywdbswbht.supabase.co https://script.google.com https://script.googleusercontent.com; img-src 'self' data: blob:; connect-src 'self' https://ouidqnrokwjywdbswbht.supabase.co https://script.google.com https://script.googleusercontent.com;">
 <style>
 :root{--bg:#FFF8EE;--card:rgba(255,255,255,.92);--tx:#3a2412;--mut:#7a6552;--bd:#e8d5bb;--ac:#E8822A;--ok:#1a7f4b;--er:#c0392b}
@@ -188,7 +188,6 @@ body.auth::after{content:"";position:fixed;inset:0;z-index:0;pointer-events:none
 </style></head>
 <body><div id="net" hidden>📴 Offline: showing saved information</div><div id="app"></div>
 <script src="i18n.js"></script>
-<script src="jsqr.js"></script>
 <script src="qrcode.js"></script>
 <script src="features.js"></script>
 <script>
@@ -390,8 +389,8 @@ async function enrollFP(){
  var c=await navigator.credentials.create({
   publicKey:{
    challenge:crypto.getRandomValues(new Uint8Array(32)),
-   rp:{name:"Akshaaram"},
-   user:{id:new TextEncoder().encode(st.em||"akshaaram-user"),name:st.em||"user",displayName:st.name||"Akshaaram user"},
+   rp:{name:"Akshardham Tech"},
+   user:{id:new TextEncoder().encode(st.em||"akshardham-user"),name:st.em||"user",displayName:st.name||"Akshardham Tech user"},
    pubKeyCredParams:[{type:"public-key",alg:-7},{type:"public-key",alg:-257}],
    authenticatorSelection:{authenticatorAttachment:"platform",userVerification:"required",residentKey:"preferred"},
    timeout:60000
@@ -412,7 +411,7 @@ async function enableFPFromProfile(){
 function removeFP(){st.fp="";keep();st.toast="Fingerprint disabled";draw()}
 
 function brandHeaderHtml(){
- return'<div class="brand-hero"><div class="om">🕉️</div><h1>Akshaaram</h1><div class="slogan">Seva · Sanyam · Suraksha<br>Powering Akshardham with Devotion</div></div>';
+ return'<div class="brand-hero"><div class="om">🕉️</div><h1>Akshardham Tech</h1><div class="slogan">Seva · Sanyam · Suraksha<br>Powering Akshardham with Devotion</div></div>';
 }
 function vWelcome(){
  return'<div class="brand-wrap">'+brandHeaderHtml()
@@ -728,7 +727,7 @@ function exportStaffCsv(){
  var rows=[["Name","Mobile","Email","Role","Department","Code","SavedAt"]];
  list.forEach(function(r){rows.push([r.name,r.mobile,r.email,r.role,r.dept||"All",r.code,r.savedAt])});
  var csv=rows.map(function(r){return r.map(function(c){return'"'+String(c||"").replace(/"/g,'""')+'"'}).join(",")}).join("\n");
- var a=document.createElement("a");a.href=URL.createObjectURL(new Blob([csv],{type:"text/csv;charset=utf-8;"}));a.download="Akshaaram_Staff_List.csv";a.click();
+ var a=document.createElement("a");a.href=URL.createObjectURL(new Blob([csv],{type:"text/csv;charset=utf-8;"}));a.download="Akshardham_Tech_Staff_List.csv";a.click();
 }
 async function ver(){
  var er=$("er"),vb=$("vb"),c=readOtp();
@@ -840,7 +839,7 @@ function forget(msg){
 }
 function vHome(){
  var N={Electrical:"Panels, shafts and MCBs",HR:"Staff and duty records",Water:"Valves, pumps and tanks",Pipeline:"Water and fire lines",Kitchen:"Kitchen equipment"};
- return bar("Akshaaram")+'<div class="hero"><div>Jay Swaminarayan</div><h2>'+esc(st.name)+'</h2><div>Seva · Sanyam · Suraksha</div></div><div class="list">'+item("tasks","Maintenance Tasks","See all pending and completed work","go('tasks')")+'</div><div class="sec-t">Departments</div><div class="list">'+D.map(function(d){return item(d,d,N[d],"openD('"+d+"')")}).join("")+'</div>';
+ return bar("Akshardham Tech")+'<div class="hero"><div>Jay Swaminarayan</div><h2>'+esc(st.name)+'</h2><div>Seva · Sanyam · Suraksha</div></div><div class="list">'+item("tasks","Maintenance Tasks","See all pending and completed work","go('tasks')")+'</div><div class="sec-t">Departments</div><div class="list">'+D.map(function(d){return item(d,d,N[d],"openD('"+d+"')")}).join("")+'</div>';
 }
 function openD(d){go(d=="Electrical"?"elec":"oth",{dept:d})}
 function vElec(){return bar("Electrical",st.role=="Main Committee"?"bk()":"")+elecTools()+'<div class="sec-t">Select section</div><div class="g">'+S.map(function(s){return tl('<span class="badge">'+ic("bld")+'</span><span>'+s+'<br><small>Code '+PF[s]+'</small></span>',"openS('"+s+"')")}).join("")+'</div>'+elecAdmin()}
@@ -913,3 +912,4 @@ function resetLockTimer(){
 ["touchstart","click","keydown","scroll"].forEach(function(ev){document.addEventListener(ev,resetLockTimer,{passive:true})});
 resetLockTimer();
 </script></body></html>
+```[cite: 20]
