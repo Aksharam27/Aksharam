@@ -1,4 +1,4 @@
-/* Akshaaram features: MCB records, task extras, QR, offline. Loaded before the main script. */
+/* Akshardham Tech features: MCB records, task extras, QR (lazy-loaded), offline. Loaded before the main script. */
 function jget(k,d){try{return JSON.parse(localStorage.getItem(k))||d}catch(e){return d}}
 function jset(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
 function isMC(){return st.role=="Main Committee"}
@@ -24,6 +24,19 @@ function parseCsv(s){
  }
  if(c||r.length){r.push(c);rows.push(r)}
  return rows;
+}
+
+/* ---------- Dynamic script loader (Fast Startup) ---------- */
+var jsqrLoaded=false;
+function loadJsQr(){
+ if(jsqrLoaded||typeof jsQR!=="undefined")return Promise.resolve();
+ return new Promise(function(ok,no){
+  var s=document.createElement("script");
+  s.src="jsqr.js";
+  s.onload=function(){jsqrLoaded=true;ok()};
+  s.onerror=function(){no(new Error("Could not load QR scanner. Check internet."))};
+  document.head.appendChild(s);
+ });
 }
 
 /* ---------- MCB records ---------- */
@@ -95,7 +108,7 @@ function allCodes(){
 }
 function exportMcb(){
  var d=mcbData();
- download("Akshaaram_MCB.csv",[["code","amps","connected_load","status","note"]].concat(allCodes().map(function(c){var m=d[c]||{};return[c,m.amps,m.load,m.status,m.note]})));
+ download("Akshardham_Tech_MCB.csv",[["code","amps","connected_load","status","note"]].concat(allCodes().map(function(c){var m=d[c]||{};return[c,m.amps,m.load,m.status,m.note]})));
 }
 function csvToMcb(text){
  var rows=parseCsv(text),ok={},bad=[],valid=new Set(allCodes());
@@ -181,7 +194,7 @@ function taskCards(){
 }
 function setFilter(f){taskFilter=f;draw()}
 function exportTasks(){
- download("Akshaaram_Tasks.csv",[["Code","Message","Department","From","Assigned to","Sent","Priority","Due","Status","Done by","Done at","Remark"]].concat((taskList||[]).map(function(t){var x=extra(t);return[t.code,t.note,t.dept,t.by_name,t.workers,when(t.created_at),x.priority||"normal",x.due,t.status,t.done_name,when(t.done_at),t.done_note]})));
+ download("Akshardham_Tech_Tasks.csv",[["Code","Message","Department","From","Assigned to","Sent","Priority","Due","Status","Done by","Done at","Remark"]].concat((taskList||[]).map(function(t){var x=extra(t);return[t.code,t.note,t.dept,t.by_name,t.workers,when(t.created_at),x.priority||"normal",x.due,t.status,t.done_name,when(t.done_at),t.done_note]})));
 }
 function vTasks(){
  var chip=function(k,l){return'<button class="'+(taskFilter==k?"on":"")+'" onclick="setFilter(\''+k+'\')">'+l+'</button>'};
@@ -326,13 +339,16 @@ function decode(src,w,h){
 }
 function found(text){
  var c=codeFrom(text);
- if(!c){if($("er"))$("er").textContent="This QR code is not an Akshaaram label.";return false}
+ if(!c){if($("er"))$("er").textContent="This QR code is not an Akshardham Tech label.";return false}
  stopScan();if(navigator.vibrate)navigator.vibrate(60);openCode(c);return true;
 }
 function stopScan(){scanRun++;if(scanStream){scanStream.getTracks().forEach(function(t){t.stop()});scanStream=null}}
 async function startScan(){
  stopScan();var run=scanRun;
  try{
+  if($("er"))$("er").textContent="Loading scanner…";
+  await loadJsQr();
+  if($("er"))$("er").textContent="";
   var s=await navigator.mediaDevices.getUserMedia({video:{facingMode:"environment"}});
   if(run!=scanRun||!$("cam"))return s.getTracks().forEach(function(t){t.stop()});
   scanStream=s;var v=$("cam");v.srcObject=s;await v.play();
@@ -342,10 +358,11 @@ async function startScan(){
    if(t&&found(t))return;
    setTimeout(tick,250);
   })();
- }catch(e){if($("er"))$("er").textContent="Camera not available. Allow camera access, or scan from a photo."}
+ }catch(e){if($("er"))$("er").textContent=e.message||"Camera not available. Allow camera access, or scan from a photo."}
 }
-function scanFile(f){
+async function scanFile(f){
  if(!f)return;
+ try{await loadJsQr()}catch(e){if($("er"))$("er").textContent=e.message;return}
  var url=URL.createObjectURL(f),im=new Image();
  im.onload=function(){var t=decode(im,im.width,im.height);URL.revokeObjectURL(url);if(t)found(t);else $("er").textContent="No QR code found in this photo."};
  im.src=url;
